@@ -18,3 +18,14 @@ coefficient, a population in one MPG, the calibrated species.
 
 - `example/species.py`: the calibrated species, by root order and by radius;
 - `example/profile_population.py`: a population in one MPG against its plants grown one by one.
+
+## Reference
+
+```{toctree}
+:maxdepth: 1
+
+components
+equations
+legacy
+performance
+```

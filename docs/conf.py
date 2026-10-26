@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.abspath('..')) # to include the root of the package
 # ones.
 extensions = [
     'sphinx.ext.autodoc',  # support for automatic inclusion of docstring
+    'openalea.metafspm.sphinx',  # metafspm components rendered from their declarations
     'sphinx.ext.autosummary',  # generates autodoc summaries
     'sphinx.ext.doctest',  # inclusion and testing of doctest code snippets
     'sphinx.ext.intersphinx', # support for linking to other projects

@@ -85,8 +85,8 @@ def record(scene, plant=0, decode=None) -> Record:
             codes = decode.get(name)
             props[name] = ({v: codes[int(x)] for v, x in zip(ids, values)} if codes is not None
                            else {v: x.item() for v, x in zip(ids, values)})
-    apex = g.labels.SubOrgan.RootApex
-    props["label"] = {v: LABEL_APEX if g.label(v) == apex else LABEL_SEGMENT for v in ids}
+    labels = np.asarray(ds.labels())[owner == plant]
+    props["label"] = {v: LABEL_APEX if label == "RootApex" else LABEL_SEGMENT for v, label in zip(ids, labels)}
     for name in type(growth).ELEMENT_PARAMETERS:
         values = np.asarray(growth.parameter_values(name))[owner == plant]
         props[name] = {v: x.item() for v, x in zip(ids, values)}

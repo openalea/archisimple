@@ -166,10 +166,6 @@ class RootArchitecture(StructuralComponent):
                                     state_variable_type=DESCRIPTOR, initialize=0, scale=SubOrgan, dtype="int")
     radius: float = state_variable(unit="m", description="Example root segment radius", state_variable_type=NII,
                                    initialize=0.00035, scale=SubOrgan)
-    z1: float = state_variable(unit="m", description="Depth of the segment tip computed by plantGL, colar side",
-                               state_variable_type=NII, initialize=0.0, scale=SubOrgan)
-    z2: float = state_variable(unit="m", description="Depth of the segment tip computed by plantGL, apex side",
-                               state_variable_type=NII, initialize=0.0, scale=SubOrgan)
     length: float = state_variable(unit="m", description="Example root segment length", state_variable_type=NIE,
                                    initialize=0.003, scale=SubOrgan)
     initial_length: float = state_variable(unit="m", description="Example root segment length", state_variable_type=NIE,
