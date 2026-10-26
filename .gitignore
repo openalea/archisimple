@@ -28,6 +28,11 @@ sdist
 # Notebooks' checkpoints
 .ipynb_checkpoints
 
+# The docs' build, and the tutorials it copies
+docs/_build/
+docs/notebooks/user/
+docs/notebooks/developer/
+
 CLAUDE.md
 */CLAUDE.md
 

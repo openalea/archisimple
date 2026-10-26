@@ -325,19 +325,20 @@ class RootArchitecture(StructuralComponent):
 
     # --- Parameters ---
     D_ini: float = parameter(unit="m", description="Initial tip diameter of the primary root", by=BY, default=0.0008)
-    LDs: float = parameter(unit="s.m-1..g-1.m-3",
+    LDs: float = parameter(unit="s m2 g-1",
                            description="Life duration per diameter (to its exponent) and tissue density",
-                           unit_comment="time equivalent at temperature of T_ref",
+                           unit_comment="with life_duration_diameter_exponent 1 (s m g-1 with 2); time equivalent at "
+                                        "temperature of T_ref",
                            references="5000 day mm-1 g-1 cm3 (??)", by=BY, default=345600.0)
-    ER: float = parameter(unit=".s-1", description="Emission rate of adventitious roots",
+    ER: float = parameter(unit="s-1", description="Emission rate of adventitious roots",
                           unit_comment="time equivalent at temperature of T_ref", by=BY, default=2.3148148148148148e-06)
     n_seminal_roots: int = parameter(unit="adim", description="Maximal number of roots emerging from the base "
                                                               "(including primary and seminal roots)", by=BY, default=5)
-    n_adventitious_roots: int = parameter(unit="adim", description="Maximal number of roots emerging from the base "
-                                                                   "(including primary and seminal roots)", by=BY,
+    n_adventitious_roots: int = parameter(unit="adim", description="Maximal number of adventitious (nodal) roots "
+                                                                   "emerging from the base", by=BY,
                                           default=10)
-    random_choice: int = parameter(unit="adim", description="We set the random seed, so that the same simulation can "
-                                                            "be repeted with the same seed:", by=BY, default=8)
+    random_choice: int = parameter(unit="adim", description="The random seed: the same seed repeats the same "
+                                                            "simulation", by=BY, default=8)
     D_sem_to_D_ini_ratio: float = parameter(unit="adim", description="Proportionality coefficient between the tip "
                                                                      "diameter of a seminal root and D_ini", by=BY,
                                             default=0.95)
@@ -378,7 +379,7 @@ class RootArchitecture(StructuralComponent):
                                              references="We assume that the structural mass contains 44% of C. (??)",
                                              by=BY, default=0.03663613655287261)
     segment_length: float = parameter(unit="m", description="Length of a segment", by=BY, default=0.003)
-    nodule_formation_probability: float = parameter(unit="m", description="Probability (between 0 and 1) of nodule "
+    nodule_formation_probability: float = parameter(unit="adim", description="Probability (between 0 and 1) of nodule "
                                                                           "formation for each apex that elongates",
                                                     by=BY, default=0.5)
     Dmin: float = parameter(unit="m", description="Minimal threshold tip diameter (i.e. the diameter of the finest "
@@ -389,9 +390,10 @@ class RootArchitecture(StructuralComponent):
                            by=BY, default=0.57)
     IPD: float = parameter(unit="m", description="Inter-primordia distance", references="IPD = 7.6 mm (??)", by=BY,
                            default=0.00474)
-    new_root_tissue_density: float = parameter(unit="g.m-3", description="root_tissue_density",
+    new_root_tissue_density: float = parameter(unit="g.m-3", description="Tissue density of the new roots",
                                                unit_comment="of structural mass", by=BY, default=140000.0)
-    GDs: float = parameter(unit="s.m-2", description="Coefficient of growth duration",
+    GDs: float = parameter(unit="s.m-2", description="Coefficient of growth duration: a root grows for GDs times "
+                                                     "its tip diameter squared",
                            unit_comment="time equivalent at temperature of T_ref",
                            references="Reference: GDs=930. day mm-2 (Pagès et Picon-Cochard, 2014)", by=BY,
                            default=69120000000000.0)
@@ -403,17 +405,17 @@ class RootArchitecture(StructuralComponent):
     random: bool = parameter(unit="adim", description="Allow random processes in growth", by=BY, default=True)
     initial_segment_length: float = parameter(unit="m", description="Initial segment length", by=BY, default=0.001)
     initial_apex_length: float = parameter(unit="m", description="Initial apex length", by=BY, default=0.0001)
-    input_file_path: str = parameter(unit="m", description="Filepath for input files", by=BY, default="inputs")
-    forcing_seminal_roots_events: bool = parameter(unit="m", description="a Boolean expliciting if seminal root "
+    input_file_path: str = parameter(unit="", description="Filepath for input files", by=BY, default="inputs")
+    forcing_seminal_roots_events: bool = parameter(unit="adim", description="a Boolean expliciting if seminal root "
                                                                          "events should be forced", by=BY,
                                                    default=False)
-    seminal_roots_events_file: str = parameter(unit="m", description="Filepath pointing to input table to plan "
+    seminal_roots_events_file: str = parameter(unit="", description="Filepath pointing to input table to plan "
                                                                      "seminal root emergence event", by=BY,
                                                default="seminal_roots_inputs.csv")
-    forcing_adventitious_roots_events: bool = parameter(unit="m", description="a Boolean expliciting if adventicious "
+    forcing_adventitious_roots_events: bool = parameter(unit="adim", description="a Boolean expliciting if adventicious "
                                                                               "root events should be forced", by=BY,
                                                         default=False)
-    adventitious_roots_events_file: str = parameter(unit="adim", description="Filepath pointing to input table to "
+    adventitious_roots_events_file: str = parameter(unit="", description="Filepath pointing to input table to "
                                                                              "plan adventitious root emergence event",
                                                     by=BY, default="adventitious_roots_inputs.csv")
     radial_growth: bool = parameter(unit="adim", description="equivalent to a Boolean expliciting whether radial "

@@ -9,6 +9,8 @@ dependencies:
   - numpy
   - pandas
   - matplotlib
+  - scipy                         # the user tutorials' sensitivity analysis and fitting
+  - pandoc                        # the docs' notebooks (nbsphinx)
   - pip
   - pytest
   # let pip install the rest using pyproject.toml (if you are okay with conda/pip mix)

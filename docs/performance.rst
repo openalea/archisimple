@@ -56,8 +56,8 @@ A population's plants grow in one call per step; grown one by one, each plant is
        about 0.8 s (1 plant) down to about 0.13 s (32 plants) as one population (read from the figure)
      - ``example/outputs/population_7days.png`` (written 24 October 2026, before the placement step)
 
-The tutorial (``example/tutorials/tutorial_archisimple.ipynb``, its population section) times 16 wheat plants over
-10 days, 30,457 elements, as one population and one by one. Its recorded outputs, by the commit that holds them:
+The tutorial (``example/tutorials/developer/01_archisimple_in_metafspm.ipynb``, its population section) times 16
+wheat plants over 10 days, 30,457 elements, as one population and one by one. Its recorded outputs, by the commit that holds them:
 
 .. list-table::
    :header-rows: 1

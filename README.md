@@ -1,15 +1,12 @@
 # ArchiSimple
 
-ArchiSimple is a parsimonious model of root system architecture (Pagès et al., 2014): each apex elongates in
-proportion to its diameter, for a growth duration set by its diameter (determinate laterals); laterals form at a regular
-distance behind the apices, their diameters drawn from their bearer's; older roots thicken by the pipe model; and the
-root system's growth is the potential one times a satisfaction coefficient, the structural mass offered over the mass
-the potential growth demands.
+ArchiSimple (Pagès et al., 2014) is a simple model of how a root system grows. Each root tip elongates in proportion
+to its diameter, for a time set by that diameter; new roots branch at regular distances behind the tips, thinner than
+the root that bears them; old roots may thicken, and roots eventually die. With few parameters, it is calibrated for
+several species (pea, maize, peach, wheat).
 
-This package implements it as a [metafspm](https://github.com/openalea/metafspm) StructuralComponent: the root system
-lives in metafspm's multiscale plant graph (MPG), its steps vectorised on the DataStructure's arrays, so that plants of
-a population grow together in one graph. It is the architecture that [RhizoDep](https://github.com/openalea/rhizodep)'s
-root growth specialises (growth limited by resources, root hairs).
+This package is ArchiSimple in Python, ready to be combined with other plant and soil models
+([metafspm](https://github.com/openalea/metafspm)).
 
 Pagès L., Bécel C., Boukcim H., Moreau D., Nguyen C., Voisin A.-S. (2014). Calibration and evaluation of ArchiSimple,
 a simple model of root system architecture. *Ecological Modelling* 290, 76–84.
@@ -30,17 +27,60 @@ pip install -e metafspm
 pip install -e archisimple
 ```
 
-## Usage
+## Getting started
+
+Grow a root system for 10 days with the default parameters (a wheat), and look at it:
+
+```python
+from openalea.archisimple.simulation import simulate
+
+result = simulate(days=10)
+print(result.summary)                         # per day: root length, depth, root tips, mass
+result.draw()                                 # the root system seen from the side
+result = simulate({"EL": 8e-4}, days=10)      # with a faster elongation
+```
+
+### User tutorials
+
+Step by step, for newcomers to the model, to plant models or to Python modelling, in `example/tutorials/user/`:
+
+1. [Your first root system](example/tutorials/user/01_first_run.ipynb): run the model, read and plot its results;
+2. [Change a parameter](example/tutorials/user/02_change_a_parameter.ipynb): the parameters, the species, chance;
+3. [Combine parameters](example/tutorials/user/03_combine_parameters.ipynb): two parameters together;
+4. [Sensitivity analysis](example/tutorials/user/04_sensitivity_analysis.ipynb): which parameters matter most;
+5. [Experimental data](example/tutorials/user/05_experimental_data.ipynb): measured inputs, observations, fitting.
+
+## For developers
+
+This package implements ArchiSimple as a [metafspm](https://github.com/openalea/metafspm) StructuralComponent,
+`openalea.archisimple.architecture.RootArchitecture`: the root system lives in metafspm's multiscale plant graph
+(MPG), its steps vectorised on the DataStructure's arrays, so that plants of a population grow together in one graph.
+It is the architecture that [RhizoDep](https://github.com/openalea/rhizodep)'s root growth specialises (growth
+limited by resources, root hairs). In the model's terms: each apex elongates in proportion to its diameter, for a
+growth duration set by its diameter (determinate laterals); laterals form at a regular distance behind the apices,
+their diameters drawn from their bearer's; older roots thicken by the pipe model; and the root system's growth is the
+potential one times a satisfaction coefficient, the structural mass offered over the mass the potential growth demands.
+
+### Developer tutorials
+
+In `example/tutorials/developer/`, after the first user tutorial:
+
+0. [Overview](example/tutorials/developer/00_overview.ipynb): the modules, the original model, the validation;
+1. [ArchiSimple in metafspm](example/tutorials/developer/01_archisimple_in_metafspm.ipynb): the component
+   formalism on RootArchitecture, plant models and scenarios, the plant graph, populations, the roots in space;
+2. [Extend the component](example/tutorials/developer/02_extend_the_component.ipynb): a new variable and process.
+
+The component run alone and its records (what the tests use):
 
 ```python
 from openalea.archisimple.parameter_sets import MAIZE
 from openalea.archisimple.run import run
-from openalea.archisimple.drawing import draw_root_system, totals
+from openalea.archisimple.drawing import totals
 
 result = run(MAIZE, n_steps=24 * 10)          # 10 days, hourly: RootArchitecture alone
 print(totals(result.steps[-1]))
 ```
 
-Tutorial: [ArchiSimple in metafspm](example/tutorials/tutorial_archisimple.ipynb). Examples: `example/species.py`,
-`example/profile_population.py`. Tests: `pytest test` (the ensembles in `test/reference` are the statistical reference
-of the architecture).
+Docs: the components' declarations, the equations, the original model and every departure from it, the
+performance (`docs/`). Examples: `example/species.py`, `example/profile_population.py`. Tests: `pytest test` (the
+ensembles in `test/reference` are the statistical reference of the architecture).
