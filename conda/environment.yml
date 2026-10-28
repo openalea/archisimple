@@ -4,7 +4,9 @@ channels:
   - conda-forge
 dependencies:
   - python
-  - openalea.metafspm
+  - openalea.mtg                  # metafspm's (installed by hand with pip install -e metafspm, until it is published)
+  - pyyaml
+  - numba
   - openalea.plantgl              # the tests' reference (the former drawing by PlantGL's turtle)
   - numpy
   - pandas
