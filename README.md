@@ -19,10 +19,12 @@ from source.
 ```bash
 mkdir fspm && cd fspm
 git clone -b data_structure_api https://github.com/openalea/metafspm.git metafspm
+git clone https://github.com/openalea/fspm-TF.git fspm-TF
 git clone -b develop https://github.com/openalea/archisimple.git archisimple
 
 mamba env create -f archisimple/conda/environment.yml
 mamba activate archisimple
+pip install -e fspm-TF
 pip install -e metafspm
 pip install -e archisimple
 ```

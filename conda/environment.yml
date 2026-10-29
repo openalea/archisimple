@@ -15,6 +15,7 @@ dependencies:
   - pandoc                        # the docs' notebooks (nbsphinx)
   - pip
   - pytest
+  - jsonschema                    # openalea.fspm_tf's (metafspm's fspm-TF exchange)
   # let pip install the rest using pyproject.toml (if you are okay with conda/pip mix)
   - pip:
       - -e .."[doc]"
