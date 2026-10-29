@@ -8,6 +8,9 @@ The scene is ArchiSimple's (openalea.archisimple.run.scene, hourly steps). Its r
 the whole scene every 24 steps: every root element at every scale with its variables (declared units, kinds, standard
 names), and the elements' cylinders as a mesh. The sequence is then checked with fspm-TF's validator.
 
+A second, filtered export shows logging: only the Plant and SubOrgan scales and the variables needed to draw and
+measure the roots, in ./outputs/log/frames (outputs only: such frames are not reimported).
+
 Open outputs/frames/scene.fspm.json in ParaView with fspm-TF's reader plugin (fspm-TF/paraview/fspm_tf_reader.py) to
 play the days; import_frames.py reads the files back.
 """
@@ -22,12 +25,16 @@ from openalea.archisimple.run import scene
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUTPUTS = os.path.join(HERE, "outputs")
 STEPS_PER_DAY = 24
+# a log of the root system: two scales, the variables to draw and measure it
+LOG = dict(scales=["Plant", "SubOrgan"], variables=["length", "radius", "root_order", "x1", "y1", "z1", "x2", "y2", "z2"])
 
 
-def export(days: int = 10, outputs: str = OUTPUTS) -> str:
-    """Grow one plant for *days* days and write a frame per day; the sequence's index path."""
+def export(days: int = 10, outputs: str = OUTPUTS, frame_options: dict = None) -> str:
+    """Grow one plant for *days* days and write a frame per day (filtered by *frame_options*, e.g. LOG); the
+    sequence's index path."""
     built = scene({}, time_step=3600.)
-    built.recorder = SceneRecorder(outputs, frame_period=STEPS_PER_DAY)   # the scene's outputs, with its frames
+    built.recorder = SceneRecorder(outputs, frame_period=STEPS_PER_DAY,     # the scene's outputs, with its frames
+                                   frame_options=frame_options)
     for _ in range(days * STEPS_PER_DAY):
         built.run()
     return os.path.join(outputs, "frames", "scene.fspm.json")
@@ -40,9 +47,17 @@ def main():
     index = export(days)
     report = validate_sequence(index)
     frames = sorted(name for name in os.listdir(os.path.dirname(index)) if name.endswith(".glb"))
-    size = sum(os.path.getsize(os.path.join(os.path.dirname(index), name)) for name in frames)
-    print(f"{len(frames)} frames ({size / 1e6:.1f} MB) and their index: {index}")
+    print(f"{len(frames)} frames ({folder_size(os.path.dirname(index)):.1f} MB) and their index: {index}")
     print(f"fspm-TF validator: {len(report.errors)} error(s), {len(report.warnings)} warning(s)")
+    log = export(days, os.path.join(OUTPUTS, "log"), frame_options=LOG)
+    report = validate_sequence(log)
+    print(f"logged (scales {LOG['scales']}, {len(LOG['variables'])} variables): {folder_size(os.path.dirname(log)):.1f} MB, "
+          f"{len(report.errors)} error(s)")
+
+
+def folder_size(folder: str) -> float:
+    """The size of the .glb files in *folder* (MB)."""
+    return sum(os.path.getsize(os.path.join(folder, name)) for name in os.listdir(folder) if name.endswith(".glb")) / 1e6
 
 
 if __name__ == "__main__":
