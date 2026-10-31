@@ -60,13 +60,14 @@ def plant_model(component=RootArchitecture):
     return _MODELS[component]
 
 
-def scene(parameters=None, time_step=3600, component=RootArchitecture, spacing=0.1):
+def scene(parameters=None, time_step=3600, component=RootArchitecture, spacing=0.1, **options):
     """A Scene of *component*: one plant, or one per element of *parameters* when it is a list (a population in one
-    MPG, each plant its own scenario), *spacing* m apart along x."""
+    MPG, each plant its own scenario), *spacing* m apart along x. *options*: the Scene's (forcings=, recorder=,
+    events=, stop_when=)."""
     plants = parameters if isinstance(parameters, list) else [parameters]
     table = planting([Planting(x=spacing * i) for i in range(len(plants))], plant_model(component),
-                     plant_parameters=[dict(p or {}) for p in plants], xrange=max(1., spacing * len(plants)), yrange=1.)
-    return Scene(table, time_step=time_step)
+                     plant_scenarios=[dict(p or {}) for p in plants], xrange=max(1., spacing * len(plants)), yrange=1.)
+    return Scene(table, time_step=time_step, **options)
 
 
 def record(scene, plant=0, decode=None) -> Record:

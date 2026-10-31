@@ -4,7 +4,8 @@ GroIMP, VirtualPlantLab) and ParaView read.
 
     python export_frames.py [--days D]          frames in ./outputs/frames: frame_<step>.glb and scene.fspm.json
 
-The scene is ArchiSimple's (openalea.archisimple.run.scene, hourly steps). Its recorder, given a frame_period, writes
+The scene is ArchiSimple's (openalea.archisimple.run.scene, hourly steps). Its recorder (metafspm's SceneRecorder,
+its summaries switched off), given a frame_period, writes
 the whole scene every 24 steps: every root element at every scale with its variables (declared units, kinds, standard
 names), and the elements' cylinders as a mesh. The sequence is then checked with fspm-TF's validator.
 
@@ -18,7 +19,7 @@ import argparse
 import os
 
 from openalea.fspm_tf.validate import validate_sequence
-from openalea.metafspm.scene.scene import SceneRecorder
+from openalea.metafspm.scene.recorder import SceneRecorder
 
 from openalea.archisimple.run import scene
 
@@ -32,11 +33,10 @@ LOG = dict(scales=["Plant", "SubOrgan"], variables=["length", "radius", "root_or
 def export(days: int = 10, outputs: str = OUTPUTS, frame_options: dict = None) -> str:
     """Grow one plant for *days* days and write a frame per day (filtered by *frame_options*, e.g. LOG); the
     sequence's index path."""
-    built = scene({}, time_step=3600.)
-    built.recorder = SceneRecorder(outputs, frame_period=STEPS_PER_DAY,     # the scene's outputs, with its frames
-                                   frame_options=frame_options)
-    for _ in range(days * STEPS_PER_DAY):
-        built.run()
+    recorder = SceneRecorder(outputs, summaries=False, frame_period=STEPS_PER_DAY,    # the scene's frames only
+                             frame_options=frame_options)
+    built = scene({}, time_step=3600., recorder=recorder)
+    built.simulate(days * STEPS_PER_DAY)
     return os.path.join(outputs, "frames", "scene.fspm.json")
 
 

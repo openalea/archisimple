@@ -40,6 +40,7 @@ result = simulate(days=10)
 print(result.summary)                         # per day: root length, depth, root tips, mass
 result.draw()                                 # the root system seen from the side
 result = simulate({"EL": 8e-4}, days=10)      # with a faster elongation
+result = simulate(days=10, outputs="outputs")  # and the run's files: run.json, scenario.json, summaries, frames
 ```
 
 ### User tutorials

@@ -1,5 +1,5 @@
 """
-Parameter sets of ArchiSimple (RootArchitecture), as scenarios' "parameters".
+Parameter sets of ArchiSimple (RootArchitecture), as scenarios ({name: value}).
 
 PEA, MAIZE, PEACH
         ArchiSimple's calibrations (Pagès et al., 2014, Ecological Modelling, Table 3: Pisum sativum, Zea mays, Prunus

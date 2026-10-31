@@ -76,7 +76,7 @@ def test_the_state_is_the_drawing():
     positions' of its plant's record."""
     plants = [Planting(0., 0., -0.02, 0.), Planting(0.1, 0.05, -0.03, 90.), Planting(0.2, -0.05, 0., 215.)]
     scenarios = [dict(WHEAT, random_choice=k + 1, gravitropism=0.06 * k) for k in range(3)]
-    scene = Scene(planting(plants, plant_model(), plant_parameters=scenarios), time_step=3600)
+    scene = Scene(planting(plants, plant_model(), plant_scenarios=scenarios), time_step=3600)
     for _ in range(120):
         scene.run()
     for k, plant in enumerate(plants):
@@ -91,13 +91,13 @@ def test_the_state_is_the_drawing():
 
 
 def test_triangles_and_no_placement():
-    scene = Scene(planting([Planting()], plant_model(), plant_parameters=[dict(WHEAT)]), time_step=3600)
+    scene = Scene(planting([Planting()], plant_model(), plant_scenarios=[dict(WHEAT)]), time_step=3600)
     for _ in range(48):
         scene.run()
     growth = scene.populations[0].instance.growth
     triangles = growth.triangles()
     assert len(triangles) > 0 and triangles.vertices[..., 2].max() <= 1e-12          # below the soil surface
-    skipped = Scene(planting([Planting()], plant_model(), plant_parameters=[dict(WHEAT, placement=0)]),
+    skipped = Scene(planting([Planting()], plant_model(), plant_scenarios=[dict(WHEAT, placement=0)]),
                     time_step=3600)
     for _ in range(48):
         skipped.run()

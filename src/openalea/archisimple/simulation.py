@@ -11,13 +11,20 @@ ArchiSimple for users: a root system grown in a few lines, its results as tables
     parameters()                                every parameter: its value, unit and description
     simulate({"EL": 8e-4}, days=10)             another elongation rate
     simulate(days=10, soil_temperature=series)  a measured soil temperature (°C), by day
+    simulate(days=10, outputs="outputs")        the run's files too: run.json, scenario.json, summary.csv, the
+                                                plant's summaries (Plant/), its frames (fspm-TF, every day)
 
-Every quantity is in the model's units: m, g, s; the summary's time in days.
+Every quantity is in the model's units: m, g, s; the summary's time in days. The scene runs with metafspm's
+forcings (the given inputs) and SceneRecorder (the summary, and the files with *outputs*).
 """
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+
+from openalea.metafspm.coupling.forcings import as_forcing, forcing_value
+from openalea.metafspm.scene.recorder import SceneRecorder
+from openalea.metafspm.scene.scenarios import parameter_table
 
 from openalea.archisimple.architecture import RootArchitecture
 from openalea.archisimple.run import record, scene
@@ -31,30 +38,21 @@ MAIN_PARAMETERS = ("D_ini", "Dmin", "EL", "GDs", "IPD", "RMD", "CVDD", "SGC", "L
 
 def parameters(values: dict = None, main_only: bool = False) -> pd.DataFrame:
     """The component's parameters, one row each: its name, its value (the default, or the one in *values*), its unit,
-    its description, and whether it is one of ArchiSimple's main parameters (those first)."""
-    declarations = RootArchitecture.declarations()
-    table = declarations[declarations["kind"] == "parameter"][["name", "default", "unit", "description"]]
-    table = table.rename(columns={"default": "value"}).reset_index(drop=True)
-    for name, value in (values or {}).items():
-        table.loc[table["name"] == name, "value"] = value
-    table["main"] = table["name"].isin(MAIN_PARAMETERS)
-    order = {name: rank for rank, name in enumerate(MAIN_PARAMETERS)}
-    table = table.assign(rank=table["name"].map(order).fillna(len(order))).sort_values("rank", kind="stable")
-    table = table.drop(columns="rank").reset_index(drop=True)
+    its description, its bounds (min_value, max_value), and whether it is one of ArchiSimple's main parameters (those
+    first)."""
+    table = parameter_table(RootArchitecture, values=values, main=MAIN_PARAMETERS, kinds=("parameter",))
+    table = table.drop(columns="component")
     return table[table["main"]].reset_index(drop=True) if main_only else table
 
 
-def _value_at(value, day: float) -> float:
-    """A given input at *day*: a number; a function of the day; a pandas Series indexed by day, or a sequence (one
-    value per day from day 0), linearly interpolated."""
-    if callable(value):
-        return float(value(day))
-    if isinstance(value, pd.Series):
-        return float(np.interp(day, value.index.to_numpy(dtype=float), value.to_numpy(dtype=float)))
-    if np.ndim(value) > 0:
-        values = np.asarray(value, dtype=float)
-        return float(np.interp(day, np.arange(values.size), values))
-    return float(value)
+class _PerStep:
+    """A mass offered by day (g day-1) as the mass of one step (g), at the scene time (picklable)."""
+
+    def __init__(self, per_day, time_step: float):
+        self.per_day, self.time_step = as_forcing(per_day, time_unit=DAY), time_step
+
+    def __call__(self, time: float) -> float:
+        return forcing_value(self.per_day, time) * self.time_step / DAY
 
 
 @dataclass
@@ -111,7 +109,9 @@ class Simulation:
         return ax
 
 
-def _summary_row(day: float, ds) -> dict:
+def _summary_row(scene) -> dict:
+    """The summary at the scene's time: the day, root length, rooting depth, emerged root tips, structural mass."""
+    ds, day = scene.populations[0].data_structure, scene.time / DAY
     emerged_tips = (np.asarray(ds.labels()) == "RootApex") & (np.asarray(ds.get("length")) > 0.)
     z = np.minimum(np.asarray(ds.get("z1")), np.asarray(ds.get("z2")))
     return dict(day=day, root_length=float(np.sum(ds.get("length"))), depth=float(max(0., -z.min())),
@@ -120,7 +120,7 @@ def _summary_row(day: float, ds) -> dict:
 
 
 def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600., every: float = 1.,
-             soil_temperature=None, offered_mass=None) -> Simulation:
+             soil_temperature=None, offered_mass=None, outputs: str = None) -> Simulation:
     """Grow one plant's root system for *days* days, in steps of *time_step* seconds (an hour by default), from the
     component's default parameters changed by *parameters* ({name: value}, e.g. a set of
     openalea.archisimple.parameter_sets). The summary is recorded every *every* days (and at the start and the end).
@@ -130,20 +130,20 @@ def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600
     Given inputs (each a number, a function of the day, or a pandas Series indexed by day):
     *soil_temperature* (°C; 15 by default), the temperature the roots grow at;
     *offered_mass* (g of structural mass per day; unlimited by default), the mass a shoot offers the roots' growth: with
-    less than the potential growth demands, the roots grow less (ArchiSimple's satisfaction coefficient)."""
-    built = scene(dict(parameters or {}), time_step=time_step)
-    ds = built.populations[0].data_structure
-    n_steps = int(round(days * DAY / time_step))
+    less than the potential growth demands, the roots grow less (ArchiSimple's satisfaction coefficient).
+
+    *outputs*: a folder for the run's files (metafspm's SceneRecorder): run.json, scenario.json, summary.csv (the
+    summary), Plant/RootArchitectureOnly/summaries.csv (every variable summed over the plant, every step) and a
+    frame of the root system every day (frames/, for ParaView or another platform)."""
+    forcings = {}
+    if soil_temperature is not None:
+        forcings["soil_temperature"] = as_forcing(soil_temperature, time_unit=DAY)
+    if offered_mass is not None:
+        forcings["struct_mass_input"] = _PerStep(offered_mass, time_step)
     record_every = max(1, int(round(every * DAY / time_step)))
-    rows = [_summary_row(0., ds)]
-    for step in range(n_steps):
-        day = step * time_step / DAY
-        if soil_temperature is not None:
-            ds.set("soil_temperature", np.full(ds.n_nodes(), _value_at(soil_temperature, day)))
-        if offered_mass is not None:
-            ds.set("struct_mass_input", np.full(len(ds.entity_ids("Plant")),
-                                                _value_at(offered_mass, day) * time_step / DAY))
-        built.run()
-        if (step + 1) % record_every == 0 or step == n_steps - 1:
-            rows.append(_summary_row((step + 1) * time_step / DAY, ds))
-    return Simulation(scene=built, summary=pd.DataFrame(rows), parameters=dict(parameters or {}))
+    steps_per_day = max(1, int(round(DAY / time_step)))
+    recorder = SceneRecorder(outputs, summaries=outputs is not None, tables={"summary": _summary_row},
+                             table_period=record_every, frame_period=steps_per_day if outputs is not None else None)
+    built = scene(dict(parameters or {}), time_step=time_step, forcings=forcings, recorder=recorder)
+    built.simulate(int(round(days * DAY / time_step)))
+    return Simulation(scene=built, summary=recorder.table("summary"), parameters=dict(parameters or {}))

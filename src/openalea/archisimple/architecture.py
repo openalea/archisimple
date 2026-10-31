@@ -8,8 +8,7 @@ root growth (its original RootGrowthModel).
 RhizoDep's extensions of ArchiSimple, kept as options: nodules (`nodules`), the emergence of seminal and nodal roots
 from tables of events (`input_file_path`, `*_roots_events_file`), the temperature's effect on development.
 
-    table = pd.DataFrame([dict(plant="p0", model=MyModel, x=0., y=0., z=0., rotation=0.,
-                               scenario={"parameters": {"D_ini": 7e-4, "n_adventitious_roots": 50}})])
+    table = planting([Planting()], MyModel, {"D_ini": 7e-4, "n_adventitious_roots": 50})       # metafspm's planting
 
 with MyModel.initiators = (RootArchitecture,): each plant's seedling is built by initiate_plant, its
 parameters the class defaults overridden by the plant's scenario.

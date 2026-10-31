@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from openalea.archisimple.run import run
-from openalea.archisimple.simulation import MAIN_PARAMETERS, _value_at, parameters, simulate
+from openalea.archisimple.simulation import MAIN_PARAMETERS, parameters, simulate
 
 DAYS = 3
 
@@ -51,13 +51,6 @@ def test_given_inputs():
     assert cold.summary.iloc[-1]["root_length"] < warm.summary.iloc[-1]["root_length"]
     unlimited, starved = simulate(days=DAYS), simulate(days=DAYS, offered_mass=lambda day: 1e-4)
     assert starved.summary.iloc[-1]["structural_mass"] < unlimited.summary.iloc[-1]["structural_mass"]
-
-
-def test_values_at_a_day():
-    assert _value_at(3., 1.5) == 3.
-    assert _value_at([0., 10., 20.], 1.5) == 15.
-    assert _value_at(pd.Series([0., 4.], index=[0., 2.]), 0.5) == 1.
-    assert _value_at(lambda day: 2 * day, 1.5) == 3.
 
 
 def test_draw(default):
