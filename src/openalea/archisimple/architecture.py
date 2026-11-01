@@ -133,156 +133,156 @@ class RootArchitecture(StructuralComponent):
     """
     # --- Inputs ---
     soil_temperature: float = input_variable(unit="°C", description="soil temperature in contact with roots",
-                                             by="model_soil", initialize=15, scale=SubOrgan)
+                                             by="model_soil", default=15, scale=SubOrgan)
     root_tissue_density: float = input_variable(unit="g.m-3", description="root_tissue_density",
                                                 unit_comment="of structural mass", by="model_anatomy",
-                                                initialize=100000.0, scale=SubOrgan)
+                                                default=100000.0, scale=SubOrgan)
 
     # --- State variables, declared by RhizoDep ---
     type: int = state_variable(unit="", description="Example segment type provided by root growth model",
-                               state_variable_type=NII, initialize=1, scale=SubOrgan, dtype="int")
+                               kind=NII, default=1, scale=SubOrgan, dtype="int")
     root_order: int = state_variable(unit="", description="Example root segment's axis order computed by the "
                                                           "initiate_mtg method or provided as input",
-                                     state_variable_type=DESCRIPTOR, initialize=1, scale=SubOrgan, dtype="int")
+                                     kind=DESCRIPTOR, default=1, scale=SubOrgan, dtype="int")
     key: int = state_variable(unit="dimensionless", description="The element's lineage key, its random draws' "
                                                                 "identity: from its parent's, its edge and its rank",
-                              value_comment="-1 as default when not assigned", state_variable_type=DESCRIPTOR,
-                              initialize=-1, scale=SubOrgan, dtype="int")
+                              value_comment="-1 as default when not assigned", kind=DESCRIPTOR,
+                              default=-1, scale=SubOrgan, dtype="int")
     axis_apex_id: int = state_variable(unit="dimensionless", description="Node id (the MPG vertex) of the terminal "
                                                                          "apex of the root axis bearing the "
                                                                          "considered segment",
-                                       value_comment="-1 as default when not assigned", state_variable_type=NII,
-                                       initialize=-1, scale=SubOrgan, dtype="int")
+                                       value_comment="-1 as default when not assigned", kind=NII,
+                                       default=-1, scale=SubOrgan, dtype="int")
     lateral_primordium_index: int = state_variable(unit="dimensionless", description="Node id of the lateral "
                                                                                      "primordium emerging on the "
-                                                                                     "element", state_variable_type=NII,
-                                                   initialize=-1, scale=SubOrgan, dtype="int")
+                                                                                     "element", kind=NII,
+                                                   default=-1, scale=SubOrgan, dtype="int")
     step_elongating: int = state_variable(unit="adim", description="Whether the element could elongate in the last "
                                                                    "actual growth (RhizoDep's "
                                                                    "step_elongating_elements)",
-                                          state_variable_type=DESCRIPTOR, initialize=0, scale=SubOrgan, dtype="int")
+                                          kind=DESCRIPTOR, default=0, scale=SubOrgan, dtype="int")
     axis_type: int = state_variable(unit="", description="Example axis type provided by root growth model",
-                                    state_variable_type=DESCRIPTOR, initialize=0, scale=SubOrgan, dtype="int")
-    radius: float = state_variable(unit="m", description="Example root segment radius", state_variable_type=NII,
-                                   initialize=0.00035, scale=SubOrgan)
-    length: float = state_variable(unit="m", description="Example root segment length", state_variable_type=NIE,
-                                   initialize=0.003, scale=SubOrgan)
-    initial_length: float = state_variable(unit="m", description="Example root segment length", state_variable_type=NIE,
-                                           initialize=0.003, scale=SubOrgan)
+                                    kind=DESCRIPTOR, default=0, scale=SubOrgan, dtype="int")
+    radius: float = state_variable(unit="m", description="Example root segment radius", kind=NII,
+                                   default=0.00035, scale=SubOrgan)
+    length: float = state_variable(unit="m", description="Example root segment length", kind=NIE,
+                                   default=0.003, scale=SubOrgan)
+    initial_length: float = state_variable(unit="m", description="Example root segment length", kind=NIE,
+                                           default=0.003, scale=SubOrgan)
     struct_mass: float = state_variable(unit="g", description="Example root segment structural mass",
-                                        state_variable_type=NIE, initialize=0.000135, scale=SubOrgan)
+                                        kind=NIE, default=0.000135, scale=SubOrgan)
     initial_struct_mass: float = state_variable(unit="g", description="Same as struct_mass but corresponds to the "
                                                                       "previous time step; it is intended to record "
-                                                                      "the variation", state_variable_type=NIE,
-                                                initialize=0.000135, scale=SubOrgan)
+                                                                      "the variation", kind=NIE,
+                                                default=0.000135, scale=SubOrgan)
     living_struct_mass: float = state_variable(unit="g", description="Living structural mass of the element (with its "
                                                                      "root hairs in RootGrowth)",
-                                               state_variable_type=NIE, initialize=0.0, scale=SubOrgan)
+                                               kind=NIE, default=0.0, scale=SubOrgan)
     distance_from_tip: float = state_variable(unit="m", description="Example distance from tip",
-                                              state_variable_type=NII, initialize=0.003, scale=SubOrgan)
+                                              kind=NII, default=0.003, scale=SubOrgan)
     volume: float = state_variable(unit="m3", description="Initial volume of the collar element",
-                                   state_variable_type=NIE, initialize=1e-09, scale=SubOrgan)
+                                   kind=NIE, default=1e-09, scale=SubOrgan)
     struct_mass_produced: float = state_variable(unit="g", description="", unit_comment="of dry weight",
-                                                 state_variable_type=NIE, initialize=0, scale=SubOrgan)
-    thermal_time_since_emergence: float = state_variable(unit="s", description="", state_variable_type=NII,
-                                                         initialize=0, scale=SubOrgan)
+                                                 kind=NIE, default=0, scale=SubOrgan)
+    thermal_time_since_emergence: float = state_variable(unit="s", description="", kind=NII,
+                                                         default=0, scale=SubOrgan)
     thermal_time_since_cells_formation: float = state_variable(unit="s",
                                                                description="Thermal time since tissue formation",
-                                                               state_variable_type=NII, initialize=0, scale=SubOrgan)
-    actual_time_since_formation: float = state_variable(unit="s", description="", state_variable_type=NII, initialize=0,
+                                                               kind=NII, default=0, scale=SubOrgan)
+    actual_time_since_formation: float = state_variable(unit="s", description="", kind=NII, default=0,
                                                         scale=SubOrgan)
-    tissue_formation_time: float = state_variable(unit="day", description="", state_variable_type=NII, initialize=0,
+    tissue_formation_time: float = state_variable(unit="day", description="", kind=NII, default=0,
                                                   scale=SubOrgan)
 
     # --- State variables RhizoDep writes without declaring them ---
     actual_elongation: float = state_variable(unit="m", description="Length gained by the element during the time step",
-                                              state_variable_type=NIE, initialize=0.0, scale=SubOrgan)
+                                              kind=NIE, default=0.0, scale=SubOrgan)
     actual_elongation_rate: float = state_variable(unit="m.s-1",
                                                    description="Elongation rate of the element during the time step",
-                                                   state_variable_type=NIE, initialize=0.0, scale=SubOrgan)
+                                                   kind=NIE, default=0.0, scale=SubOrgan)
     actual_potential_time_since_emergence: float = state_variable(unit="s", description="Time since the potential "
                                                                                         "emergence of the primordium",
-                                                                  state_variable_type=NII, initialize=0.0,
+                                                                  kind=NII, default=0.0,
                                                                   scale=SubOrgan)
     actual_time_since_cells_formation: float = state_variable(unit="s", description="Time since the formation of the "
                                                                                     "element's cells",
-                                                              state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                              kind=NII, default=0.0, scale=SubOrgan)
     actual_time_since_death: float = state_variable(unit="s", description="Time since the death of the element",
-                                                    state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                    kind=NII, default=0.0, scale=SubOrgan)
     actual_time_since_emergence: float = state_variable(unit="s",
                                                         description="Time since the emergence of the element's axis",
-                                                        state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                        kind=NII, default=0.0, scale=SubOrgan)
     actual_time_since_growth_stopped: float = state_variable(unit="s", description="Time since the growth of the "
                                                                                    "element's axis stopped",
-                                                             state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                             kind=NII, default=0.0, scale=SubOrgan)
     actual_time_since_primordium_formation: float = state_variable(unit="s", description="Time since the formation of "
                                                                                          "the primordium",
-                                                                   state_variable_type=NII, initialize=0.0,
+                                                                   kind=NII, default=0.0,
                                                                    scale=SubOrgan)
     angle_down: float = state_variable(unit="°", description="Insertion angle of the element relative to its parent's "
-                                                             "direction (pitch)", state_variable_type=NII,
-                                       initialize=0.0, scale=SubOrgan)
+                                                             "direction (pitch)", kind=NII,
+                                       default=0.0, scale=SubOrgan)
     angle_roll: float = state_variable(unit="°", description="Roll of the element around its parent's direction",
-                                       state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                       kind=NII, default=0.0, scale=SubOrgan)
     azimuth: float = state_variable(unit="°", description="Roll of the parent's frame around its direction before the "
                                                           "element's pitch (angle_down): the direction a root leaves "
                                                           "the base in (the legacy's support's roll)",
-                                    state_variable_type=DESCRIPTOR, initialize=0.0, scale=SubOrgan)
+                                    kind=DESCRIPTOR, default=0.0, scale=SubOrgan)
     dist_to_ramif: float = state_variable(unit="m",
                                           description="Length elongated by the apex since its last lateral primordium",
-                                          state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                          kind=NII, default=0.0, scale=SubOrgan)
     emergence_cost: float = state_variable(unit="mol of hexose",
                                            description="Hexose needed for a primordium's emergence",
-                                           state_variable_type=NIE, initialize=0.0, scale=SubOrgan)
+                                           kind=NIE, default=0.0, scale=SubOrgan)
     emergence_delay_in_thermal_time: float = state_variable(unit="s", description="Thermal time before a seminal or "
                                                                                   "nodal primordium emerges",
-                                                            state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                            kind=NII, default=0.0, scale=SubOrgan)
     former_distance_from_tip: float = state_variable(unit="m",
                                                      description="Distance from the tip before the last growth",
-                                                     state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                     kind=NII, default=0.0, scale=SubOrgan)
     growth_duration: float = state_variable(unit="s", description="Thermal time during which the apex can grow",
-                                            state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                            kind=NII, default=0.0, scale=SubOrgan)
     initial_radius: float = state_variable(unit="m", description="Radius at the start of the time step",
-                                           state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                           kind=NII, default=0.0, scale=SubOrgan)
     lateral_root_emergence_possibility: int = state_variable(unit="adim", description="Whether a lateral primordium "
                                                                                       "may emerge on the element "
                                                                                       "(EMERGENCE_* codes)",
-                                                             state_variable_type=DESCRIPTOR, initialize=0,
+                                                             kind=DESCRIPTOR, default=0,
                                                              scale=SubOrgan, dtype="int")
     life_duration: float = state_variable(unit="s",
                                           description="Thermal time the element lives after its axis stopped growing",
-                                          state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                          kind=NII, default=0.0, scale=SubOrgan)
     original_radius: float = state_variable(unit="m", description="Radius of the element at its formation",
-                                            state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                            kind=NII, default=0.0, scale=SubOrgan)
     potential_length: float = state_variable(unit="m", description="Length of the element after its potential growth",
-                                             state_variable_type=NIE, initialize=0.0, scale=SubOrgan)
+                                             kind=NIE, default=0.0, scale=SubOrgan)
     potential_radius: float = state_variable(unit="m", description="Radius of the element after its potential growth",
-                                             state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                             kind=NII, default=0.0, scale=SubOrgan)
     temperature_modification: float = state_variable(unit="adim",
                                                      description="Temperature factor of the element's thermal times",
-                                                     state_variable_type=NII, initialize=1.0, scale=SubOrgan)
+                                                     kind=NII, default=1.0, scale=SubOrgan)
     theoretical_radius: float = state_variable(unit="m",
                                                description="Radius the element would have from its axis' first radius",
-                                               state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                               kind=NII, default=0.0, scale=SubOrgan)
     thermal_potential_time_since_emergence: float = state_variable(unit="s", description="Thermal time since the "
                                                                                          "potential emergence of the "
                                                                                          "primordium",
-                                                                   state_variable_type=NII, initialize=0.0,
+                                                                   kind=NII, default=0.0,
                                                                    scale=SubOrgan)
     thermal_time_since_death: float = state_variable(unit="s",
                                                      description="Thermal time since the death of the element",
-                                                     state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                     kind=NII, default=0.0, scale=SubOrgan)
     thermal_time_since_growth_stopped: float = state_variable(unit="s", description="Thermal time since the growth of "
                                                                                     "the element's axis stopped",
-                                                              state_variable_type=NII, initialize=0.0, scale=SubOrgan)
+                                                              kind=NII, default=0.0, scale=SubOrgan)
     thermal_time_since_primordium_formation: float = state_variable(unit="s", description="Thermal time since the "
                                                                                           "formation of the primordium",
-                                                                    state_variable_type=NII, initialize=0.0,
+                                                                    kind=NII, default=0.0,
                                                                     scale=SubOrgan)
     struct_mass_input: float = input_variable(unit="g", description="Structural mass offered to the root system's "
                                                                     "growth in the step (ArchiSimple)",
                                               value_comment="infinite by default: no limitation", by="model_shoot",
-                                              initialize=float('inf'), scale=ScalesConfig.Plant)
+                                              default=float('inf'), scale=ScalesConfig.Plant)
 
     life_duration_diameter_exponent: float = parameter(unit="adim", description="The exponent of the diameter in the "
                                                                                 "life duration LDs·d^e·density: 1, "
@@ -292,35 +292,35 @@ class RootArchitecture(StructuralComponent):
                                                                                 "recalibrated)", by=BY, default=1.)
 
     # --- The elements' placement (_placement: their start, end and frame) ---
-    x1: float = state_variable(unit="m", description="The element's start, x", state_variable_type=DESCRIPTOR,
-                               initialize=0., scale=SubOrgan)
-    y1: float = state_variable(unit="m", description="The element's start, y", state_variable_type=DESCRIPTOR,
-                               initialize=0., scale=SubOrgan)
-    z1: float = state_variable(unit="m", description="The element's start, z", state_variable_type=DESCRIPTOR,
-                               initialize=0., scale=SubOrgan)
-    x2: float = state_variable(unit="m", description="The element's end, x", state_variable_type=DESCRIPTOR,
-                               initialize=0., scale=SubOrgan)
-    y2: float = state_variable(unit="m", description="The element's end, y", state_variable_type=DESCRIPTOR,
-                               initialize=0., scale=SubOrgan)
-    z2: float = state_variable(unit="m", description="The element's end, z", state_variable_type=DESCRIPTOR,
-                               initialize=0., scale=SubOrgan)
+    x1: float = state_variable(unit="m", description="The element's start, x", kind=DESCRIPTOR,
+                               default=0., scale=SubOrgan)
+    y1: float = state_variable(unit="m", description="The element's start, y", kind=DESCRIPTOR,
+                               default=0., scale=SubOrgan)
+    z1: float = state_variable(unit="m", description="The element's start, z", kind=DESCRIPTOR,
+                               default=0., scale=SubOrgan)
+    x2: float = state_variable(unit="m", description="The element's end, x", kind=DESCRIPTOR,
+                               default=0., scale=SubOrgan)
+    y2: float = state_variable(unit="m", description="The element's end, y", kind=DESCRIPTOR,
+                               default=0., scale=SubOrgan)
+    z2: float = state_variable(unit="m", description="The element's end, z", kind=DESCRIPTOR,
+                               default=0., scale=SubOrgan)
     heading_x: float = state_variable(unit="adim", description="The element's direction, x",
-                                      state_variable_type=DESCRIPTOR, initialize=0., scale=SubOrgan)
+                                      kind=DESCRIPTOR, default=0., scale=SubOrgan)
     heading_y: float = state_variable(unit="adim", description="The element's direction, y",
-                                      state_variable_type=DESCRIPTOR, initialize=0., scale=SubOrgan)
+                                      kind=DESCRIPTOR, default=0., scale=SubOrgan)
     heading_z: float = state_variable(unit="adim", description="The element's direction, z",
-                                      state_variable_type=DESCRIPTOR, initialize=-1., scale=SubOrgan)
+                                      kind=DESCRIPTOR, default=-1., scale=SubOrgan)
     up_x: float = state_variable(unit="adim", description="The element's frame's up, x (its roll)",
-                                 state_variable_type=DESCRIPTOR, initialize=-1., scale=SubOrgan)
-    up_y: float = state_variable(unit="adim", description="The element's frame's up, y", state_variable_type=DESCRIPTOR,
-                                 initialize=0., scale=SubOrgan)
-    up_z: float = state_variable(unit="adim", description="The element's frame's up, z", state_variable_type=DESCRIPTOR,
-                                 initialize=0., scale=SubOrgan)
+                                 kind=DESCRIPTOR, default=-1., scale=SubOrgan)
+    up_y: float = state_variable(unit="adim", description="The element's frame's up, y", kind=DESCRIPTOR,
+                                 default=0., scale=SubOrgan)
+    up_z: float = state_variable(unit="adim", description="The element's frame's up, z", kind=DESCRIPTOR,
+                                 default=0., scale=SubOrgan)
 
     # --- Plant-scale state ---
     total_living_struct_mass: float = state_variable(unit="g", description="Living structural mass of the root system",
-                                                     unit_comment="of dry weight", state_variable_type="extensive",
-                                                     initialize=0., scale=ScalesConfig.Plant)
+                                                     unit_comment="of dry weight", kind="extensive",
+                                                     default=0., scale=ScalesConfig.Plant)
 
     # --- Parameters ---
     D_ini: float = parameter(unit="m", description="Initial tip diameter of the primary root", by=BY, default=0.0008)

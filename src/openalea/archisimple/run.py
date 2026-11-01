@@ -16,7 +16,6 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from openalea.metafspm.coupling.composite_wrapper import CompositeModel
-from openalea.metafspm.coupling.translator import Translator
 from openalea.metafspm.scene.population import Planting, planting
 from openalea.metafspm.scene.scene import Scene
 from openalea.archisimple.architecture import RootArchitecture
@@ -50,7 +49,7 @@ def plant_model(component=RootArchitecture):
     if component not in _MODELS:
         def __init__(self, data_structure, time_step):
             self.growth = component(data_structure=data_structure, time_step=time_step)
-            self.declare_data_and_couple_components(translator_path=Translator(), components=(self.growth,))
+            self.couple(self.growth)
 
         def run(self):
             self.growth()

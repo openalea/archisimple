@@ -40,7 +40,7 @@ def parameters(values: dict = None, main_only: bool = False) -> pd.DataFrame:
     """The component's parameters, one row each: its name, its value (the default, or the one in *values*), its unit,
     its description, its bounds (min_value, max_value), and whether it is one of ArchiSimple's main parameters (those
     first)."""
-    table = parameter_table(RootArchitecture, values=values, main=MAIN_PARAMETERS, kinds=("parameter",))
+    table = parameter_table(RootArchitecture, values=values, main=MAIN_PARAMETERS, roles=("parameter",))
     table = table.drop(columns="component")
     return table[table["main"]].reset_index(drop=True) if main_only else table
 
