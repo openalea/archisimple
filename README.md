@@ -70,7 +70,8 @@ In `example/tutorials/developer/`, after the first user tutorial:
 
 0. [Overview](example/tutorials/developer/00_overview.ipynb): the modules, the original model, the validation;
 1. [ArchiSimple in metafspm](example/tutorials/developer/01_archisimple_in_metafspm.ipynb): the component
-   formalism on RootArchitecture, plant models and scenarios, the plant graph, populations, the roots in space;
+   formalism on RootArchitecture, plant models and scenarios, the plant graph, forcings and a translator link,
+   populations, the roots in space;
 2. [Extend the component](example/tutorials/developer/02_extend_the_component.ipynb): a new variable and process.
 
 The component run alone and its records (what the tests use):

@@ -45,13 +45,6 @@ MAIZE = archisimple(Di=1.2, EL=51, Dmin=0.14, GDs=50, IPD=2.0, RDM=0.12, CVDD=0.
                     starting_time_for_adventitious_roots_emergence=5.)
 PEACH = archisimple(Di=1.2, EL=14, Dmin=0.15, GDs=150, IPD=3.1, RDM=0.27, CVDD=0.27, SGC=0.9, LDs=3000, RTD=0.15,
                     n_seminal_roots=1, n_adventitious_roots=9, ER=0.4)
-
-PEA = archisimple(Di=1.1, EL=18, Dmin=0.19, GDs=120, IPD=7.8, RDM=0.50, CVDD=0.18, SGC=0.9, LDs=3000, RTD=0.05)
-MAIZE = archisimple(Di=1.2, EL=51, Dmin=0.14, GDs=50, IPD=2.0, RDM=0.12, CVDD=0.30, SGC=0.0, LDs=3000, RTD=0.08,
-                    n_seminal_roots=5, n_adventitious_roots=35, ER=0.8,
-                    starting_time_for_adventitious_roots_emergence=5.)
-PEACH = archisimple(Di=1.2, EL=14, Dmin=0.15, GDs=150, IPD=3.1, RDM=0.27, CVDD=0.27, SGC=0.9, LDs=3000, RTD=0.15,
-                    n_seminal_roots=1, n_adventitious_roots=9, ER=0.4)
 WHEAT = archisimple(Di=0.7, EL=56.17, Dmin=0.122, GDs=8.6282, IPD=4.74, RDM=0.57, CVDD=0.16, SGC=0.0, LDs=826.72,
                     RTD=0.14, n_seminal_roots=5, n_adventitious_roots=50, ER=1.2,
                     starting_time_for_adventitious_roots_emergence=16.8274, emergence_delay=3.27,

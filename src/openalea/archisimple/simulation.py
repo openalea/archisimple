@@ -45,14 +45,14 @@ def parameters(values: dict = None, main_only: bool = False) -> pd.DataFrame:
     return table[table["main"]].reset_index(drop=True) if main_only else table
 
 
-class _PerStep:
-    """A mass offered by day (g day-1) as the mass of one step (g), at the scene time (picklable)."""
+class _PerSecond:
+    """A mass offered by day (g day-1), a function of the day, as a rate (g s-1) at the scene time (picklable)."""
 
-    def __init__(self, per_day, time_step: float):
-        self.per_day, self.time_step = as_forcing(per_day, time_unit=DAY), time_step
+    def __init__(self, per_day):
+        self.per_day = as_forcing(per_day, time_unit=DAY)
 
     def __call__(self, time: float) -> float:
-        return forcing_value(self.per_day, time) * self.time_step / DAY
+        return forcing_value(self.per_day, time) / DAY
 
 
 @dataclass
@@ -139,7 +139,7 @@ def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600
     if soil_temperature is not None:
         forcings["soil_temperature"] = as_forcing(soil_temperature, time_unit=DAY)
     if offered_mass is not None:
-        forcings["struct_mass_input"] = _PerStep(offered_mass, time_step)
+        forcings["struct_mass_input"] = _PerSecond(offered_mass)
     record_every = max(1, int(round(every * DAY / time_step)))
     steps_per_day = max(1, int(round(DAY / time_step)))
     recorder = SceneRecorder(outputs, summaries=outputs is not None, tables={"summary": _summary_row},

@@ -20,7 +20,7 @@ elements created in the multiscale plant graph by segmentation (``NewNodes``), a
 - **The placement**: 40 ms per step for 15,000 elements (8 plants, 10 days, the machine loaded), half of the
   postsegmentation stage (measured on archisimple 1beb380, 25 October 2026). Every element is placed again at each
   call, an O(n) pass; an incremental placement (only the subtrees whose angles or lengths changed) is left for when
-  profiling shows it matters. ``placement = 0`` skips the step.
+  profiling shows it matters. ``placement=False`` (a setting) skips the step.
 - **Segmentation**, before it was vectorised, was about 45 % of a step, through the synchronisation between the
   DataStructure and the graph around a step written element by element, with a fixed cost of about 15 ms per step
   (RhizoDep's ``RootGrowth``, measured on 24 October 2026, before rhizodep 407e071). Vectorised (rhizodep 407e071), it

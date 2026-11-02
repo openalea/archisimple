@@ -18,7 +18,7 @@ def seedling():
 def test_grouping(seedling):
     """One Axis (and Organ) per first-order root: the primary, each seminal, each nodal."""
     ds, p = seedling
-    g = ds.mtg
+    g = ds.structure
     s = g.scales
     axes = [v for v in g.vertices(scale=s.Axis) if not g.property("isanchor").get(v)]
     organs = [v for v in g.vertices(scale=s.Organ) if not g.property("isanchor").get(v)]
@@ -32,7 +32,7 @@ def test_branching_on_the_base(seedling):
     """Each seminal or nodal root's apex is a RootApex branched (+) on the base segment, in an Organ of its own; the
     primary's Organ is its `<` chain: the base, the apex."""
     ds, p = seedling
-    g = ds.mtg
+    g = ds.structure
     s, labels = g.scales, g.labels
     ids = np.asarray(ds.entity_ids("node")).tolist()
     types = dict(zip(ids, np.asarray(ds.get("type")).tolist()))

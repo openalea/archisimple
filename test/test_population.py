@@ -1,6 +1,6 @@
 """A population in one MPG: plants of different scenarios grown together, each identical to the same plant grown
 alone, bit for bit: a plant's development and draws (keyed by lineage) do not depend on its neighbours. The plants of
-one population differ by their numeric parameters (stored per plant); a switch (a boolean option) is the
+one population differ by their numeric parameters (stored per plant); a switch (a setting) is the
 population's."""
 import pytest
 

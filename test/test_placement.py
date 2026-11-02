@@ -97,7 +97,7 @@ def test_triangles_and_no_placement():
     growth = scene.populations[0].instance.growth
     triangles = growth.triangles()
     assert len(triangles) > 0 and triangles.vertices[..., 2].max() <= 1e-12          # below the soil surface
-    skipped = Scene(planting([Planting()], plant_model(), plant_scenarios=[dict(WHEAT, placement=0)]),
+    skipped = Scene(planting([Planting()], plant_model(), plant_scenarios=[dict(WHEAT, placement=False)]),
                     time_step=3600)
     for _ in range(48):
         skipped.run()

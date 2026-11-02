@@ -8,8 +8,8 @@ The component run alone, and its records: to test it, draw it and compare it.
                                                    every declared node variable, the MPG label (2: an apex, 1: a segment)
     run_stage(scene, "segmentation")               only that stage's steps of the component
 
-A subclass (rhizodep's RootGrowth) is run the same way, with its inputs given (*given*: {name: a number, an array or a
-function of the step and the node ids}).
+A subclass (rhizodep's RootGrowth) is run the same way, with its inputs given (*given*: the Scene's forcings, {name: a
+number, a function of the time (s), or of the time and the entity ids}).
 """
 from dataclasses import dataclass, field
 
@@ -73,8 +73,9 @@ def record(scene, plant=0, decode=None) -> Record:
     """The *plant*-th plant's state (in the planting table's order). *decode*: {variable: {code: value}}, values
     written instead of the codes (e.g. a legacy's strings)."""
     population = scene.populations[0]
-    ds, growth = population.data_structure, population.instance.components[0]
-    g = ds.mtg
+    ds = population.data_structure
+    growth = next(c for c in population.instance.components if isinstance(c, RootArchitecture))   # or a subclass
+    structure = ds.structure
     owner = np.asarray(ds.owner("Plant"))
     ids = np.asarray(ds.entity_ids("node"))[owner == plant].tolist()
     decode = decode or {}
@@ -93,9 +94,9 @@ def record(scene, plant=0, decode=None) -> Record:
     known = set(ids)
     parent, edge_type = {}, {}
     for v in ids:
-        mpg_parent = g.parent(v)
+        mpg_parent = structure.parent(v)
         parent[v] = mpg_parent if mpg_parent in known else None
-        edge_type[v] = g.edge_type(v) if parent[v] is not None else ""
+        edge_type[v] = structure.edge_type(v) if parent[v] is not None else ""
     totals = {"total_living_struct_mass": float(np.asarray(ds.get("total_living_struct_mass"))[plant])}
     return Record(vertices=sorted(ids), parent=parent, edge_type=edge_type, props=props, plant=totals)
 
@@ -107,21 +108,12 @@ def records(scene, parameters, decode=None):
     return record(scene, decode=decode)
 
 
-def write_given(scene, step, name, value):
-    """A given input on every element: a number, an array, or a function of the step and the node ids."""
-    ds = scene.populations[0].data_structure
-    if value is None or not ds.has(name):              # not given, or not an input of this component
-        return
-    if callable(value):
-        value = value(step, np.asarray(ds.entity_ids("node")))
-    ds.set(name, np.broadcast_to(np.asarray(value, dtype=float), (ds.n_nodes(),)))
-
-
 def run(parameters=None, n_steps=24, time_step=3600, record_every=1, record_states=True, component=RootArchitecture,
         given=None, setup=None, decode=None) -> Run:
-    """*n_steps* steps of *component*; the records every *record_every* steps (and the last). *given*: inputs written
-    before each step ({name: value}, write_given); *setup*: a function of the scene, called once it is built."""
-    built = scene(parameters, time_step, component)
+    """*n_steps* steps of *component*; the records every *record_every* steps (and the last). *given*: its inputs, as
+    the Scene's forcings ({name: a number, a function of the time (s), or of the time and the entity ids}), written
+    at the start of each step; *setup*: a function of the scene, called once it is built."""
+    built = scene(parameters, time_step, component, forcings=given)
     if setup is not None:
         setup(built)
     out = Run(scene=built)
@@ -129,8 +121,6 @@ def run(parameters=None, n_steps=24, time_step=3600, record_every=1, record_stat
         out.steps.append(records(built, parameters, decode))
         out.recorded_steps.append(0)
     for step in range(n_steps):
-        for name, value in (given or {}).items():
-            write_given(built, step, name, value)
         built.run()
         if record_states and ((step + 1) % record_every == 0 or step == n_steps - 1):
             out.steps.append(records(built, parameters, decode))

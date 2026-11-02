@@ -58,3 +58,22 @@ def test_the_dead_have_no_living_mass():
             and last.props["struct_mass"][v] > 0]
     assert dead
     assert all(last.props["living_struct_mass"][v] == 0 for v in dead)
+
+
+def test_new_elements_take_their_mothers_soil_temperature():
+    """The soil temperature is an input (a soil model's, or a forcing): a new element holds its mother's (the input's
+    on_grow "inherit") until its provider writes it, at the next step."""
+    built = scene(WHEAT, forcings={"soil_temperature": lambda time, ids: 10. + ids % 7})
+    ds = built.populations[0].data_structure
+    for _ in range(96):
+        before = set(np.asarray(ds.entity_ids("node")).tolist())
+        built.run()
+    ids = np.asarray(ds.entity_ids("node"))
+    parents, temperature = np.asarray(ds.parents()), np.asarray(ds.get("soil_temperature"))
+    new = [k for k, v in enumerate(ids.tolist()) if v not in before]
+    assert new
+    for k in new:
+        mother = parents[k]
+        while ids[mother] not in before:
+            mother = parents[mother]
+        assert temperature[k] == temperature[mother] == 10. + ids[mother] % 7

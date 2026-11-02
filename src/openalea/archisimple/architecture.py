@@ -5,8 +5,9 @@ and lateral primordia, deaths), its growth the potential one times a satisfactio
 (openalea.rhizodep.growth) specialises it, its growth limited by resources, with root hairs. Ported from RhizoDep's
 root growth (its original RootGrowthModel).
 
-RhizoDep's extensions of ArchiSimple, kept as options: nodules (`nodules`), the emergence of seminal and nodal roots
-from tables of events (`input_file_path`, `*_roots_events_file`), the temperature's effect on development.
+RhizoDep's extensions of ArchiSimple, kept as options (settings, one value for a population): nodules (`nodules`), the
+emergence of seminal and nodal roots from tables of events (`input_file_path`, `*_roots_events_file`); and the
+temperature's effect on development (the input `soil_temperature`, from a soil model or a forcing).
 
     table = planting([Planting()], MyModel, {"D_ini": 7e-4, "n_adventitious_roots": 50})       # metafspm's planting
 
@@ -41,7 +42,7 @@ import numpy as np
 import pandas as pd
 
 from openalea.metafspm.coupling.component import (NewNodes, StructuralComponent, input_variable, parameter,
-                                                   planting_variable, state_variable)
+                                                   planting_variable, setting, state_variable)
 from openalea.metafspm.coupling.geometry import follow_parents, roll_right
 from openalea.metafspm.data_structure import random_streams
 from openalea.metafspm.data_structure.random_streams import child_keys, plant_keys
@@ -117,10 +118,9 @@ class RootArchitecture(StructuralComponent):
     """
     # --- Inputs ---
     soil_temperature: float = input_variable(unit="°C", description="soil temperature in contact with roots",
-                                             by="model_soil", default=15, scale=SubOrgan)
-    root_tissue_density: float = input_variable(unit="g.m-3", description="root_tissue_density",
-                                                unit_comment="of structural mass", by="model_anatomy",
-                                                default=100000.0, scale=SubOrgan)
+                                             value_comment="without a soil model or a forcing, its default; a new "
+                                                           "element its mother's until its provider writes it",
+                                             by="model_soil", default=15, scale=SubOrgan, on_grow="inherit")
 
     # --- State variables, declared by RhizoDep ---
     type: int = state_variable(unit="", description="Example segment type provided by root growth model",
@@ -263,8 +263,8 @@ class RootArchitecture(StructuralComponent):
                                                                                           "formation of the primordium",
                                                                     kind=NII, default=0.0,
                                                                     scale=SubOrgan)
-    struct_mass_input: float = input_variable(unit="g", description="Structural mass offered to the root system's "
-                                                                    "growth in the step (ArchiSimple)",
+    struct_mass_input: float = input_variable(unit="g s-1", description="Rate of the structural mass offered to the "
+                                                                        "root system's growth (ArchiSimple)",
                                               value_comment="infinite by default: no limitation", by="model_shoot",
                                               default=float('inf'), scale=ScalesConfig.Plant)
 
@@ -377,7 +377,11 @@ class RootArchitecture(StructuralComponent):
                            by=BY, default=0.57)
     IPD: float = parameter(unit="m", description="Inter-primordia distance", references="IPD = 7.6 mm (??)", by=BY,
                            default=0.00474)
-    new_root_tissue_density: float = parameter(unit="g.m-3", description="Tissue density of the new roots",
+    root_tissue_density: float = parameter(unit="g.m-3", description="Tissue density of the first-order roots (the "
+                                                                     "primary, seminal and nodal roots)",
+                                           unit_comment="of structural mass", by=BY, default=100000.0)
+    new_root_tissue_density: float = parameter(unit="g.m-3", description="Tissue density of the new roots (the "
+                                                                         "laterals and the nodules)",
                                                unit_comment="of structural mass", by=BY, default=140000.0)
     GDs: float = parameter(unit="s.m-2", description="Coefficient of growth duration: a root grows for GDs times "
                                                      "its tip diameter squared",
@@ -389,29 +393,28 @@ class RootArchitecture(StructuralComponent):
                                                                             "growth duration is multiplied for "
                                                                             "seminal and adventitious roots",
                                                   references="Reference: GDs=400. day mm-2 ()", by=BY, default=100.0)
-    random: bool = parameter(unit="adim", description="Allow random processes in growth", by=BY, default=True)
+    random: bool = setting(unit="adim", description="Allow random processes in growth", default=True)
     initial_segment_length: float = parameter(unit="m", description="Initial segment length", by=BY, default=0.001)
     initial_apex_length: float = parameter(unit="m", description="Initial apex length", by=BY, default=0.0001)
-    input_file_path: str = parameter(unit="", description="Filepath for input files", by=BY, default="inputs")
-    forcing_seminal_roots_events: bool = parameter(unit="adim", description="a Boolean expliciting if seminal root "
-                                                                         "events should be forced", by=BY,
-                                                   default=False)
-    seminal_roots_events_file: str = parameter(unit="", description="Filepath pointing to input table to plan "
-                                                                     "seminal root emergence event", by=BY,
-                                               default="seminal_roots_inputs.csv")
-    forcing_adventitious_roots_events: bool = parameter(unit="adim", description="a Boolean expliciting if adventicious "
-                                                                              "root events should be forced", by=BY,
-                                                        default=False)
-    adventitious_roots_events_file: str = parameter(unit="", description="Filepath pointing to input table to "
-                                                                             "plan adventitious root emergence event",
-                                                    by=BY, default="adventitious_roots_inputs.csv")
-    radial_growth: bool = parameter(unit="adim", description="equivalent to a Boolean expliciting whether radial "
-                                                             "growth should be considered or not", by=BY, default=True)
-    nodules: bool = parameter(unit="adim", description="a Boolean expliciting whether nodules could be formed or not",
-                              by=BY, default=False)
-    root_order_limitation: bool = parameter(unit="adim", description="a Boolean expliciting whether lateral roots "
-                                                                     "should be prevented above a certain root order",
-                                            by=BY, default=False)
+    input_file_path: str = setting(unit="", description="Filepath for input files", default="inputs")
+    forcing_seminal_roots_events: bool = setting(unit="adim", description="a Boolean expliciting if seminal root "
+                                                                       "events should be forced", default=False)
+    seminal_roots_events_file: str = setting(unit="", description="Filepath pointing to input table to plan "
+                                                                   "seminal root emergence event",
+                                             default="seminal_roots_inputs.csv")
+    forcing_adventitious_roots_events: bool = setting(unit="adim", description="a Boolean expliciting if adventicious "
+                                                                            "root events should be forced",
+                                                      default=False)
+    adventitious_roots_events_file: str = setting(unit="", description="Filepath pointing to input table to "
+                                                                           "plan adventitious root emergence event",
+                                                  default="adventitious_roots_inputs.csv")
+    radial_growth: bool = setting(unit="adim", description="equivalent to a Boolean expliciting whether radial "
+                                                           "growth should be considered or not", default=True)
+    nodules: bool = setting(unit="adim", description="a Boolean expliciting whether nodules could be formed or not",
+                            default=False)
+    root_order_limitation: bool = setting(unit="adim", description="a Boolean expliciting whether lateral roots "
+                                                                   "should be prevented above a certain root order",
+                                          default=False)
     root_order_treshold: int = parameter(unit="adim",
                                          description="the root order above which new lateral roots cannot be formed",
                                          by=BY, default=2)
@@ -419,8 +422,50 @@ class RootArchitecture(StructuralComponent):
                                                               "element: its elasticity is gravitropism times its "
                                                               "original radius over its plant base's",
                                     value_comment="Wheat-BRIDGES' drawing value", by=BY, default=0.06)
-    placement: int = parameter(unit="adim", description="1: the elements placed at each call (_placement); 0: not",
-                               by=BY, default=1)
+    placement: bool = setting(unit="adim", description="Whether the elements are placed at each call (_placement)",
+                              default=True)
+
+    # --- The elements' angles (degrees; drawn when random, else their means) ---
+    seminal_root_azimuth: float = parameter(unit="°", description="Mean azimuth a seminal root leaves the base in",
+                                            by=BY, default=180.)
+    adventitious_root_azimuth: float = parameter(unit="°", description="Mean azimuth a nodal (adventitious) root "
+                                                                       "leaves the base in", by=BY, default=0.)
+    base_root_azimuth_deviation: float = parameter(unit="°", description="Standard deviation of the azimuth of the "
+                                                                         "seminal and nodal roots", by=BY,
+                                                   default=180.)
+    base_root_insertion_angle: float = parameter(unit="°", description="Mean insertion angle of the seminal and nodal "
+                                                                       "roots on the base", by=BY, default=60.)
+    base_root_insertion_angle_deviation: float = parameter(unit="°", description="Standard deviation of the insertion "
+                                                                                 "angle of the seminal and nodal "
+                                                                                 "roots", by=BY, default=10.)
+    segment_angle_down_deviation: float = parameter(unit="°", description="Standard deviation of a new segment's "
+                                                                          "pitch relative to its predecessor (mean 0)",
+                                                    by=BY, default=5.)
+    segment_angle_roll_deviation: float = parameter(unit="°", description="Standard deviation of a new segment's "
+                                                                          "roll relative to its predecessor (mean 0)",
+                                                    by=BY, default=5.)
+    lateral_bearer_roll: float = parameter(unit="°", description="Mean roll of a bearer element where a lateral "
+                                                                 "primordium forms", by=BY, default=120.)
+    lateral_bearer_roll_deviation: float = parameter(unit="°", description="Standard deviation of the roll of a "
+                                                                           "lateral's bearer element", by=BY,
+                                                     default=10.)
+    lateral_insertion_angle_on_first_order: float = parameter(unit="°", description="Mean insertion angle of a "
+                                                                                    "lateral on a first-order root",
+                                                              by=BY, default=45.)
+    lateral_insertion_angle_on_higher_orders: float = parameter(unit="°", description="Mean insertion angle of a "
+                                                                                      "lateral on a lateral root",
+                                                                by=BY, default=70.)
+    lateral_insertion_angle_deviation: float = parameter(unit="°", description="Standard deviation of a lateral's "
+                                                                               "insertion angle", by=BY, default=10.)
+    lateral_angle_roll: float = parameter(unit="°", description="Mean roll of a lateral around its bearer's direction",
+                                          by=BY, default=5.)
+    lateral_angle_roll_deviation: float = parameter(unit="°", description="Standard deviation of a lateral's roll",
+                                                    by=BY, default=5.)
+    nodule_insertion_angle: float = parameter(unit="°", description="Insertion angle of a nodule on its bearer",
+                                              by=BY, default=90.)
+    pipe_model_threshold: float = parameter(unit="adim", description="Relative increase of a segment's radius by the "
+                                                                     "pipe model below which its radius is kept",
+                                            by=BY, default=0.001)
 
     # Coupled, the other components' variables are shared between the elements once per call, as RhizoDep's
     # post_growth_updating does it, but conservatively (metafspm's repartition): by the living
@@ -458,11 +503,11 @@ class RootArchitecture(StructuralComponent):
 
     @classmethod
     def plant_parameters(cls, parameters) -> dict:
-        """The class's defaults (parameters, and the inputs a scenario may set) overridden by *parameters*."""
+        """The class's defaults (parameters and settings) overridden by *parameters*, the plant's scenario."""
         values = {}
         for f in fields(cls):
             kind = f.metadata.get("variable_type")
-            if kind in ("parameter", "input") or f.name == "volume":
+            if kind in ("parameter", "setting") or f.name == "volume":
                 values[f.name] = parameters.get(f.name, f.default)
         return values
 
@@ -518,9 +563,12 @@ class RootArchitecture(StructuralComponent):
                 for _ in range(int(roots_per_event)):
                     key = child_keys([base_key], "+", rank=rank)
                     rank += 1
-                    azimuth = float(np.abs(random_streams.normal(key, 180. if kind == "seminal" else 0., 180.,
+                    azimuth = float(np.abs(random_streams.normal(key, parameters[f"{kind}_root_azimuth"],
+                                                                 parameters["base_root_azimuth_deviation"],
                                                                  stream="azimuth"))[0])
-                    angle_down = float(np.abs(random_streams.normal(key, 60., 10., stream="lateral_angle_down"))[0])
+                    angle_down = float(np.abs(random_streams.normal(key, parameters["base_root_insertion_angle"],
+                                                                    parameters["base_root_insertion_angle_deviation"],
+                                                                    stream="lateral_angle_down"))[0])
                     mean = parameters["D_ini"] / 2. * ratio
                     radius = (float(np.abs(random_streams.normal(key, mean, mean * parameters["CVDD"],
                                                                  stream="lateral_radius"))[0])
@@ -548,7 +596,6 @@ class RootArchitecture(StructuralComponent):
             original_radius=radius, potential_length=0., theoretical_radius=radius, potential_radius=radius,
             initial_length=0., initial_radius=radius, volume=0., struct_mass=0., initial_struct_mass=0.,
             **{resource.concentration: 0. for resource in cls.resources},
-            soil_temperature=7.8, root_tissue_density=tissue_density,
             growth_duration=parameters["GDs"] * (2 * radius) ** 2,
             life_duration=parameters["LDs"] * cls._diameter_term(radius, parameters) * tissue_density,
             temperature_modification=0.)}
@@ -575,16 +622,16 @@ class RootArchitecture(StructuralComponent):
 
     @classmethod
     def _initial_values(cls, parameters, elements) -> None:
-        """What RhizoDep derives at its initiation: the inputs everywhere, the elements' volume, masses,
-        temperature factor, distance from tip and axis apex, the resources (_initial_resources)."""
-        factor = float(temperature_modification(parameters["soil_temperature"], parameters["process_at_T_ref"],
+        """What RhizoDep derives at its initiation: the elements' volume, masses, temperature factor (at the soil
+        temperature's declared default: its provider writes it once the plant is built), distance from tip and axis
+        apex, the resources (_initial_resources)."""
+        soil_temperature = next(f.default for f in fields(cls) if f.name == "soil_temperature")
+        factor = float(temperature_modification(soil_temperature, parameters["process_at_T_ref"],
                                                 parameters["T_ref"], parameters["A"], parameters["B"],
                                                 parameters["C"]))
         for element in elements:
             values = element["values"]
-            values.update(soil_temperature=parameters["soil_temperature"],
-                          root_tissue_density=parameters["root_tissue_density"],
-                          **{resource.concentration: 0. for resource in cls.resources})
+            values.update(**{resource.concentration: 0. for resource in cls.resources})
             volume = (4 / 3. * pi * values["radius"] ** 3 if values["type"] == TYPE_NODULE else
                       pi * values["radius"] ** 2 * values["length"])
             values["volume"] = volume
@@ -710,14 +757,14 @@ class RootArchitecture(StructuralComponent):
     @potential
     def _initial_length(self, length, radius, struct_mass, soil_temperature, process_at_T_ref, T_ref, A, B,
                         C) -> dict:
-        """The step's start: the fluxes zeroed, the initial and potential values copied, the temperature factor; a
-        zero-length apex takes its parent's soil temperature."""
+        """The step's start: the fluxes zeroed, the initial and potential values copied, the temperature factor (a
+        zero-length apex at its parent's soil temperature)."""
         ds = self.data_structure
         parent = np.asarray(ds.parents())
-        soil = np.array(soil_temperature, dtype=float)
+        temperature = np.array(soil_temperature, dtype=float)
         zero_apex = self._apex() & (length == 0.)
-        soil[zero_apex] = soil_temperature[parent[zero_apex]]
-        factor = temperature_modification(soil, process_at_T_ref, T_ref, A, B, C)
+        temperature[zero_apex] = soil_temperature[parent[zero_apex]]
+        factor = temperature_modification(temperature, process_at_T_ref, T_ref, A, B, C)
         zero = np.zeros(length.shape)
         for resource in self.resources:                 # each resource's consumptions, demand and supply zone
             for role in ("consumption_amount", "consumption", "required", "demand"):
@@ -727,7 +774,7 @@ class RootArchitecture(StructuralComponent):
         return {"initial_length": np.array(length), "initial_radius": np.array(radius),
                 "potential_radius": np.array(radius), "theoretical_radius": np.array(radius),
                 "potential_length": np.array(length), "initial_struct_mass": np.array(struct_mass),
-                "soil_temperature": soil, "temperature_modification": factor, "struct_mass_produced": zero,
+                "temperature_modification": factor, "struct_mass_produced": zero,
                 "actual_elongation": zero, "actual_elongation_rate": zero}
 
     @potential
@@ -865,7 +912,7 @@ class RootArchitecture(StructuralComponent):
                             thermal_time_since_emergence, actual_time_since_emergence,
                             thermal_time_since_cells_formation, actual_time_since_cells_formation,
                             thermal_time_since_growth_stopped, actual_time_since_growth_stopped,
-                            thermal_time_since_death, actual_time_since_death, SGC) -> dict:
+                            thermal_time_since_death, actual_time_since_death, SGC, pipe_model_threshold) -> dict:
         """
         The segments (RootGrowthModel.potential_segment_development): the type of their axis apex (stopped), death
         when all their children are dead, the pipe model, children first (a fold up the tree), then the potential
@@ -918,7 +965,8 @@ class RootArchitecture(StructuralComponent):
                                                   where=(length > 0.) & (child_type != TYPE_NODULE))
                 pipe_radius = np.sqrt(successor_section / pi + SGC[nodes] * lateral_sections / pi)
                 start_radius = initial_radius[nodes]
-                pipe_radius = np.where((pipe_radius - start_radius) <= 0.001 * start_radius, start_radius, pipe_radius)
+                pipe_radius = np.where((pipe_radius - start_radius) <= pipe_model_threshold[nodes] * start_radius,
+                                       start_radius, pipe_radius)
                 rows[todo, 0] = pipe_radius[todo]
             rows[todo, 1] = level_type[todo]
             death = rows[:, 2]
@@ -960,22 +1008,31 @@ class RootArchitecture(StructuralComponent):
         """RootGrowthModel.volume_from_radius_and_length: a cylinder, a sphere for a nodule."""
         return np.where(type == TYPE_NODULE, 4 / 3. * pi * radius ** 3, pi * radius ** 2 * length)
 
+    @staticmethod
+    def tissue_density(root_order, root_tissue_density, new_root_tissue_density):
+        """Each element's tissue density: root_tissue_density on the first-order roots (the seedling's, and their
+        segments), new_root_tissue_density on the laterals and nodules the root system forms."""
+        return np.where(root_order == 1, root_tissue_density, new_root_tissue_density)
+
     @actual
-    def _length(self, type, length, radius, initial_length, initial_radius, potential_length, potential_radius,
-                volume, struct_mass, struct_mass_produced, root_tissue_density, temperature_modification,
+    def _length(self, type, root_order, length, radius, initial_length, initial_radius, potential_length,
+                potential_radius, volume, struct_mass, struct_mass_produced, root_tissue_density,
+                new_root_tissue_density, struct_mass_input, temperature_modification,
                 thermal_potential_time_since_emergence, thermal_time_since_emergence, actual_time_since_emergence,
                 actual_elongation, actual_elongation_rate, dist_to_ramif) -> dict:
         """
         ArchiSimple's growth (RhizoDep's ArchiSimple_growth): each element grows by its potential increments times
-        the plant's satisfaction coefficient SC (struct_mass_input over the potential growth's demand in structural
-        mass, between 0 and 1; satisfaction_coefficient). Completed as RhizoDep's actual growth:
-        the apices that could elongate are segmented, the primordia that elongate emerge.
+        the plant's satisfaction coefficient SC (the structural mass offered in the step, struct_mass_input times
+        the time step, over the potential growth's demand in structural mass, between 0 and 1;
+        satisfaction_coefficient). Completed as RhizoDep's actual growth: the apices that could elongate are
+        segmented, the primordia that elongate emerge.
         """
-        ds = self.data_structure
         time_step = float(self.time_step)
         volume_of = self._volume
+        root_tissue_density = self.tissue_density(root_order, root_tissue_density, new_root_tissue_density)
         satisfaction = self.satisfaction_coefficient(type, initial_radius, initial_length, potential_radius,
-                                                     potential_length, root_tissue_density)
+                                                     potential_length, root_tissue_density,
+                                                     np.asarray(struct_mass_input, dtype=float) * time_step)
         grows = ~np.isin(type, (TYPE_DEAD, TYPE_JUST_DEAD, TYPE_STOPPED))
         new_length, new_radius = np.array(length), np.array(radius)
         new_length[grows] += ((potential_length - initial_length) * satisfaction)[grows]
@@ -1018,19 +1075,18 @@ class RootArchitecture(StructuralComponent):
                 "step_elongating": elongating.astype(int)}
 
     def satisfaction_coefficient(self, type, initial_radius, initial_length, potential_radius, potential_length,
-                                 root_tissue_density) -> np.ndarray:
-        """ArchiSimple's satisfaction coefficient of each element's plant (RhizoDep's satisfaction_coefficient):
-        the structural mass offered to growth (struct_mass_input) over the potential growth's demand; 1 without demand;
-        between 0 and 1."""
+                                 root_tissue_density, offered) -> np.ndarray:
+        """ArchiSimple's satisfaction coefficient on each element (RhizoDep's satisfaction_coefficient): its plant's
+        structural mass *offered* to growth in the step (one per plant) over the potential growth's demand; 1 without
+        demand; between 0 and 1."""
         ds = self.data_structure
         demand = (self._volume(type, potential_radius, potential_length)
                   - self._volume(type, initial_radius, initial_length)) * root_tissue_density
-        owner = np.asarray(ds.owner("Plant"))
-        total = np.bincount(owner, weights=demand, minlength=np.asarray(ds.entity_ids("Plant")).size)
-        offered = np.maximum(np.asarray(ds.get("struct_mass_input"), dtype=float), 0.)
+        total = ds.map_to(demand, "node", "Plant", "sum")
+        offered = np.maximum(np.asarray(offered, dtype=float), 0.)
         with np.errstate(divide="ignore", invalid="ignore"):
             coefficient = np.where(total <= 0., 1., offered / total)
-        return np.clip(coefficient, 0., 1.)[owner]
+        return ds.map_to(np.clip(coefficient, 0., 1.), "Plant", "node", "broadcast")
 
     # ── Segmentation and primordia (RootGrowthModel.segmentation_and_primordia_formation) ─────────────────────
     #
@@ -1041,9 +1097,9 @@ class RootArchitecture(StructuralComponent):
 
     # What a new element copies from its mother (RootGrowthModel.ADDING_A_CHILD(identical_properties=True)), besides
     # the radius (its radius, original and initial radius)
-    COPIED = ("theoretical_radius", "potential_radius", "root_tissue_density", "dist_to_ramif", "distance_from_tip",
+    COPIED = ("theoretical_radius", "potential_radius", "dist_to_ramif", "distance_from_tip",
               "former_distance_from_tip", "actual_elongation", "actual_elongation_rate", "struct_mass",
-              "initial_struct_mass", "struct_mass_produced", "soil_temperature", "growth_duration", "life_duration",
+              "initial_struct_mass", "struct_mass_produced", "growth_duration", "life_duration",
               "actual_time_since_primordium_formation",
               "actual_time_since_emergence", "actual_time_since_cells_formation", "actual_time_since_growth_stopped",
               "actual_time_since_death", "thermal_time_since_primordium_formation", "thermal_time_since_emergence",
@@ -1053,8 +1109,12 @@ class RootArchitecture(StructuralComponent):
     SHARED = ("initial_struct_mass", "struct_mass_produced")
     # The per-plant parameters segmentation reads
     SEGMENTATION_PARAMETERS = ("life_duration_diameter_exponent", "segment_length", "IPD", "Dmin", "RMD", "CVDD",
-                               "root_order_treshold", "GDs", "LDs", "new_root_tissue_density",
-                               "nodule_formation_probability", "struct_mass_C_content")
+                               "root_order_treshold", "GDs", "LDs", "root_tissue_density", "new_root_tissue_density",
+                               "nodule_formation_probability", "struct_mass_C_content",
+                               "segment_angle_down_deviation", "segment_angle_roll_deviation", "lateral_bearer_roll",
+                               "lateral_bearer_roll_deviation", "lateral_insertion_angle_on_first_order",
+                               "lateral_insertion_angle_on_higher_orders", "lateral_insertion_angle_deviation",
+                               "lateral_angle_roll", "lateral_angle_roll_deviation", "nodule_insertion_angle")
 
     def lateral_growth_duration_factor(self, bearers):
         """Hook: the factor of the lateral primordia's growth durations with the "simple" rule, from their bearers
@@ -1067,7 +1127,7 @@ class RootArchitecture(StructuralComponent):
 
     @segmentation
     def _dist_to_ramif(self, dist_to_ramif, type, root_order, length, radius, initial_length, volume, struct_mass,
-                       root_tissue_density, soil_temperature, temperature_modification, actual_elongation,
+                       temperature_modification, actual_elongation,
                        actual_elongation_rate, actual_time_since_cells_formation, thermal_time_since_cells_formation,
                        angle_roll, key, step_elongating) -> dict:
         """
@@ -1093,6 +1153,7 @@ class RootArchitecture(StructuralComponent):
         indptr, _ = ds.children()
         n_children = np.diff(np.asarray(indptr))
         p = {name: np.asarray(self._parameter(name), dtype=float) for name in self.SEGMENTATION_PARAMETERS}
+        root_tissue_density = self.tissue_density(root_order, p["root_tissue_density"], p["new_root_tissue_density"])
         new_length, new_volume, new_mass = np.array(length), np.array(volume), np.array(struct_mass)
         new_dist_to_ramif, new_angle_roll = np.array(dist_to_ramif), np.array(angle_roll)
         actual_cells, thermal_cells = (np.array(actual_time_since_cells_formation),
@@ -1134,8 +1195,10 @@ class RootArchitecture(StructuralComponent):
 
         # Their segment angles, one draw per apex
         if self.random:
-            segment_angle_down = random_streams.normal(key[apices], 0., 5., stream="segment_angle_down")
-            segment_angle_roll = random_streams.normal(key[apices], 0., 5., stream="segment_angle_roll")
+            segment_angle_down = random_streams.normal(key[apices], 0., p["segment_angle_down_deviation"][apices],
+                                                       stream="segment_angle_down")
+            segment_angle_roll = random_streams.normal(key[apices], 0., p["segment_angle_roll_deviation"][apices],
+                                                       stream="segment_angle_roll")
         else:
             segment_angle_down = segment_angle_roll = np.zeros(apices.size)
 
@@ -1210,17 +1273,23 @@ class RootArchitecture(StructuralComponent):
         if self.root_order_limitation:
             possible &= ~(order + 1 > p["root_order_treshold"][at])
         mean = (radius_site - Dmin / 2.) * p["RMD"][at] + Dmin / 2.
+        bearer_roll, lateral_roll = p["lateral_bearer_roll"][at], p["lateral_angle_roll"][at]
+        insertion_angle = np.where(order == 1, p["lateral_insertion_angle_on_first_order"][at],
+                                   p["lateral_insertion_angle_on_higher_orders"][at])
         if self.random:
             primordium_radius = random_streams.normal(site_keys, mean, mean * p["CVDD"][at], stream="lateral_radius")
-            bearer_angle_roll = np.abs(random_streams.normal(site_keys, 120., 10., stream="bearer_angle_roll"))
-            primordium_angle_down = np.abs(random_streams.normal(site_keys, np.where(order == 1, 45., 70.), 10.,
+            bearer_angle_roll = np.abs(random_streams.normal(site_keys, bearer_roll,
+                                                             p["lateral_bearer_roll_deviation"][at],
+                                                             stream="bearer_angle_roll"))
+            primordium_angle_down = np.abs(random_streams.normal(site_keys, insertion_angle,
+                                                                 p["lateral_insertion_angle_deviation"][at],
                                                                  stream="lateral_angle_down"))
-            primordium_angle_roll = np.abs(random_streams.normal(site_keys, 5., 5., stream="lateral_angle_roll"))
+            primordium_angle_roll = np.abs(random_streams.normal(site_keys, lateral_roll,
+                                                                 p["lateral_angle_roll_deviation"][at],
+                                                                 stream="lateral_angle_roll"))
         else:
             primordium_radius = mean
-            bearer_angle_roll = np.full(site_keys.size, 120.)
-            primordium_angle_down = np.where(order == 1, 45., 70.)
-            primordium_angle_roll = np.full(site_keys.size, 5.)
+            bearer_angle_roll, primordium_angle_down, primordium_angle_roll = bearer_roll, insertion_angle, lateral_roll
         primordium_radius = np.minimum(primordium_radius, radius_site)
         beyond = possible & (site_distance > IPD)
         forms = beyond & (2. * primordium_radius >= Dmin)
@@ -1241,7 +1310,6 @@ class RootArchitecture(StructuralComponent):
         plant = {name: values[at[f]] for name, values in p.items()}
         primordia = self._nil_values(plant, TYPE_BEFORE_EMERGENCE, order[f] + 1, primordium_angle_down[f],
                                      primordium_angle_roll[f], 0., primordium_radius[f])
-        primordia["soil_temperature"] = soil_temperature[at[f]]                                   # its mother's
         if self.growth_duration_rule == "simple":                   # determinate laterals, no extender
             primordia["growth_duration"] = (plant["GDs"] * (2. * primordium_radius[f]) ** 2
                                             * self.lateral_growth_duration_factor(bearer[f]))
@@ -1266,11 +1334,11 @@ class RootArchitecture(StructuralComponent):
             at_nodule = apices[site_apex[nodule_site]]
             plant = {name: values[at_nodule] for name, values in p.items()}
             bearer_radius = radius[at_nodule]
-            nodules = self._nil_values(plant, TYPE_NODULE, root_order[at_nodule] + 1, 90., 0., 0., 0.)
-            nodules.update(soil_temperature=soil_temperature[at_nodule], length=bearer_radius, radius=bearer_radius,
-                           original_radius=bearer_radius, volume=4 / 3. * pi * bearer_radius ** 3,
-                           key=child_keys(site_keys[nodule_site], "+", rank=1))
-            nodules["struct_mass"] = (nodules["volume"] * nodules["root_tissue_density"]
+            nodules = self._nil_values(plant, TYPE_NODULE, root_order[at_nodule] + 1,
+                                       plant["nodule_insertion_angle"], 0., 0., 0.)
+            nodules.update(length=bearer_radius, radius=bearer_radius, original_radius=bearer_radius,
+                           volume=4 / 3. * pi * bearer_radius ** 3, key=child_keys(site_keys[nodule_site], "+", rank=1))
+            nodules["struct_mass"] = (nodules["volume"] * plant["new_root_tissue_density"]
                                       * plant["struct_mass_C_content"])
 
         # The batch: the chains (parents first), the primordia, the nodules
@@ -1332,19 +1400,17 @@ class RootArchitecture(StructuralComponent):
         ds = self.data_structure
         living = np.array(struct_mass)
         living = np.where(np.isin(type, (TYPE_DEAD, TYPE_JUST_DEAD)), 0., living)
-        owner = np.asarray(ds.owner("Plant"))
-        totals = np.bincount(owner, weights=living, minlength=np.asarray(ds.entity_ids("Plant")).size)
-        return {"living_struct_mass": living, "total_living_struct_mass": totals}
+        return {"living_struct_mass": living, "total_living_struct_mass": ds.map_to(living, "node", "Plant", "sum")}
 
     @postsegmentation
-    def _placement(self, length, azimuth, angle_down, angle_roll, original_radius, gravitropism, placement, x, y, z,
+    def _placement(self, length, azimuth, angle_down, angle_roll, original_radius, gravitropism, x, y, z,
                    rotation) -> dict:
         """The elements' start, end and frame, as rhizodep's drawing places them (metafspm's follow_parents, PlantGL's
         turtle): from its plant's position (minus its sowing depth), heading down, rolled by its rotation, each element
         from its parent's end turns by its azimuth (a root leaving the base), its angle_down and its angle_roll, bends
         towards the vertical by its elasticity (gravitropism times its original radius over its plant base's), and
-        goes its length forward. Skipped when placement is 0."""
-        if not np.any(np.asarray(placement) > 0):
+        goes its length forward. Skipped without placement (a setting)."""
+        if not self.placement:
             return None
         ds = self.data_structure
         plants = np.asarray(ds.entity_ids("Plant"))

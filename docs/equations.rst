@@ -84,8 +84,10 @@ Each seminal or nodal root draws, from its own key (see *Random draws* below), i
 
    r = \left|\mathcal{N}(\bar r,\ \text{CVDD}\,\bar r)\right|
 
-(:math:`\bar r` itself when ``random`` is off), its ``angle_down`` :math:`|\mathcal{N}(60°, 10°)|`, its ``azimuth``
-:math:`|\mathcal{N}(180°, 180°)|` (seminal) or :math:`|\mathcal{N}(0°, 180°)|` (nodal), and its ``angle_roll`` is 5°.
+(:math:`\bar r` itself when ``random`` is off), its ``angle_down`` :math:`|\mathcal{N}(60°, 10°)|`
+(``base_root_insertion_angle``, ``base_root_insertion_angle_deviation``), its ``azimuth``
+:math:`|\mathcal{N}(180°, 180°)|` (seminal) or :math:`|\mathcal{N}(0°, 180°)|` (nodal) (``seminal_root_azimuth``,
+``adventitious_root_azimuth``, ``base_root_azimuth_deviation``), and its ``angle_roll`` is 5°.
 
 The seedling's masses: :math:`V = \pi r^2 l` (a nodule :math:`\tfrac{4}{3}\pi r^3`), :math:`m = V \rho_\text{new}`
 (``new_root_tissue_density``), its living mass :math:`m` (``_initial_values``).
@@ -173,10 +175,10 @@ the smallest of its dead children's.
 
    r^\text{pipe} = \sqrt{\sum_{c\,\in\,\text{successor}} r_c^2 \;+\; \text{SGC} \sum_{c\,\in\,\text{laterals}} r_c^2},
    \qquad
-   r^\text{theo} = \begin{cases} r^0 & r^\text{pipe} - r^0 \le 10^{-3}\,r^0 \\ r^\text{pipe} & \text{otherwise,}
+   r^\text{theo} = \begin{cases} r^0 & r^\text{pipe} - r^0 \le \epsilon\,r^0 \\ r^\text{pipe} & \text{otherwise,}
    \end{cases}
 
-the children's radii being their own theoretical radii of the same step (an apex's is its radius). The potential
+:math:`\epsilon` the ``pipe_model_threshold`` (:math:`10^{-3}`), the children's radii being their own theoretical radii of the same step (an apex's is its radius). The potential
 radius is the theoretical one (``RootArchitecture.limited_potential_radius``): the radius never decreases. With
 ``SGC = 0`` a segment keeps the radius of its successor and the laterals do not thicken it.
 
@@ -185,16 +187,17 @@ Actual growth and the satisfaction coefficient
 ==============================================
 
 **The satisfaction coefficient** (``RootArchitecture.satisfaction_coefficient``), per plant :math:`p`: the structural
-mass offered to growth in the step, :math:`M_p` (the Plant-scale input ``struct_mass_input``, infinite by default),
-over the potential growth's demand,
+mass offered to growth in the step, :math:`M_p = \dot M_p\,\Delta t` (:math:`\dot M_p` the Plant-scale input
+``struct_mass_input``, a rate in g s⁻¹, infinite by default), over the potential growth's demand,
 
 .. math::
 
    D_p = \sum_{e \in p} \rho_e \left[V(r^\text{pot}_e, l^\text{pot}_e) - V(r^0_e, l^0_e)\right], \qquad
    SC_p = \begin{cases} 1 & D_p \le 0 \\ \min\left(1,\ \max(M_p, 0)/D_p\right) & \text{otherwise,} \end{cases}
 
-:math:`\rho_e` the ``root_tissue_density`` (an input) and :math:`V` the volume of ``RootArchitecture._volume`` (a
-cylinder :math:`\pi r^2 l`, a sphere for a nodule).
+:math:`\rho_e` the element's tissue density (``RootArchitecture.tissue_density``: ``root_tissue_density`` on the
+first-order roots, ``new_root_tissue_density`` on the laterals and nodules, both per plant) and :math:`V` the volume
+of ``RootArchitecture._volume`` (a cylinder :math:`\pi r^2 l`, a sphere for a nodule).
 
 **Growth** (``RootArchitecture._length``): every element except the stopped, just-dead and dead ones grows by its
 potential increments times its plant's coefficient,
@@ -242,7 +245,8 @@ and initial radius) and its apex's other values (the ``COPIED`` variables), but:
   are the same with :math:`\Delta t f` and :math:`\bar a f`. An apex too short to be cut takes
   :math:`a = [l^0 (a^0 + \Delta t) + (L - l^0)\,\Delta l/(2v)]/L`;
 - its angles: one draw per cut apex and step, shared by all its new elements, ``angle_down`` and ``angle_roll``
-  :math:`\mathcal{N}(0°, 5°)` (0 when ``random`` is off).
+  :math:`\mathcal{N}(0°, 5°)` (``segment_angle_down_deviation``, ``segment_angle_roll_deviation``; 0 when ``random``
+  is off).
 
 
 Branching
@@ -270,15 +274,17 @@ the position being used whether the primordium forms or not. With ``root_order_l
 when :math:`d_\text{lat} \ge D_\text{min}`.
 
 **The primordium** starts with zero length, the type "before emergence", the order :math:`o + 1`, its mother's soil
-temperature, its growth and life durations (above), the time since its formation
+temperature (the input's ``on_grow="inherit"``, until its provider writes it), its growth and life durations (above), the time since its formation
 :math:`(\delta - \text{IPD})/v` (0 when the site did not elongate), and the angles ``angle_down``
-:math:`|\mathcal{N}(45°, 10°)|` on a first-order bearer, :math:`|\mathcal{N}(70°, 10°)|` beyond, ``angle_roll``
-:math:`|\mathcal{N}(5°, 5°)|`; its bearer takes the ``angle_roll`` :math:`|\mathcal{N}(120°, 10°)|`. With ``random``
-off, the means.
+:math:`|\mathcal{N}(45°, 10°)|` on a first-order bearer, :math:`|\mathcal{N}(70°, 10°)|` beyond
+(``lateral_insertion_angle_on_first_order``, ``lateral_insertion_angle_on_higher_orders``,
+``lateral_insertion_angle_deviation``), ``angle_roll`` :math:`|\mathcal{N}(5°, 5°)|` (``lateral_angle_roll``,
+``lateral_angle_roll_deviation``); its bearer takes the ``angle_roll`` :math:`|\mathcal{N}(120°, 10°)|`
+(``lateral_bearer_roll``, ``lateral_bearer_roll_deviation``). With ``random`` off, the means.
 
 **Nodules** (with ``nodules`` on, RhizoDep's extension): on the last segment of each cut apex, when it then bears
 fewer than two children and a uniform draw is below ``nodule_formation_probability``. A nodule is a segment of order
-:math:`o + 1`, ``angle_down`` 90°, its radius and length its bearer's radius, its volume
+:math:`o + 1`, ``angle_down`` 90° (``nodule_insertion_angle``), its radius and length its bearer's radius, its volume
 :math:`\tfrac{4}{3}\pi r^3` and its structural mass :math:`V \rho_\text{new}` times ``struct_mass_C_content``.
 
 
@@ -296,7 +302,7 @@ the plant's total its sum (``total_living_struct_mass``).
 Placement and gravitropism
 ==========================
 
-``RootArchitecture._placement`` places every element at each call (unless ``placement`` is 0), by
+``RootArchitecture._placement`` places every element at each call (unless the setting ``placement`` is off), by
 ``openalea.metafspm.coupling.geometry.follow_parents``: PlantGL's turtle (``PglTurtle``) as RhizoDep's drawing used it,
 computed without PlantGL. ``openalea.archisimple.drawing.positions`` places a recorded root system with the same
 function. A frame is a heading :math:`\mathbf{H}` and an up :math:`\mathbf{U}`, its left

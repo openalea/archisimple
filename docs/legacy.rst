@@ -97,12 +97,12 @@ bit for bit the same plant grown alone (``test/test_population.py``), but for it
 
 **Populations.** The plants of a stand are one population: one model, one DataStructure, their elements in the same
 arrays, each step one call for all. The plants differ by their numeric parameters, stored per plant; a switch (a
-boolean option such as ``nodules``) is the population's.
+setting, such as ``nodules``) is the population's.
 
 **Coupling.** With other components, their variables are shared between the elements once per call
 (``repartition = "end_of_call"``, metafspm's conservative repartition) by the living structural mass, against the
-living mass at the call's start. The structural mass offered to growth (``struct_mass_input``) is a Plant-scale input,
-infinite by default (no limitation).
+living mass at the call's start. The structural mass offered to growth (``struct_mass_input``) is a Plant-scale input, a rate
+(g s⁻¹) times the time step, infinite by default (no limitation).
 
 **Placement.** At the end of each call, every element is placed by PlantGL's turtle as RhizoDep's drawing used it
 (``tools.plot_mtg``), computed by metafspm's ``follow_parents`` without PlantGL; PlantGL is needed by the tests only.
@@ -194,7 +194,8 @@ RhizoDep's growth (the frozen ``root_growth.py``)
        (``test_the_time_step_does_not_matter``)
    * - g3
      - new elements' soil temperature hard-coded at 7.8 °C
-     - fixed: a primordium's and a nodule's from their mother; the seedling's from its scenario
+     - fixed: a new element's is its mother's (the input's ``on_grow="inherit"``) until its provider (a soil model, a
+       forcing) writes it; the seedling's the input's default
    * - g4
      - ``GD_by_frequency``: ``if``/``if`` and an unassigned branch
      - dropped: the probabilistic duration classes are RhizoDep's ``RootGrowth``
@@ -291,7 +292,7 @@ RhizoDep's port and its rework
      - fixed: ``azimuth`` (rhizodep 3087d26; ``test_the_first_order_roots_leave_the_base_all_around``, ``test_no_lean``)
    * - —
      - no positions during the run: the drawing placed a recorded root system afterwards, with PlantGL
-     - added: ``_placement`` at every call (``placement``, 1 by default), ``gravitropism`` per plant (0.06), the plant's
+     - added: ``_placement`` at every call (the setting ``placement``, on by default), ``gravitropism`` per plant (0.06), the plant's
        ``rotation`` rolling its base frame, the frames stored (``heading_*``, ``up_*``), the elasticity from the
        original radius over the plant base's (as RhizoDep's drawing; archisimple 1beb380)
    * - —

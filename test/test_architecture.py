@@ -8,19 +8,17 @@ from openalea.archisimple.parameter_sets import WHEAT
 from openalea.archisimple.run import run, run_stage, scene
 
 
-def stepped(built, n_steps, struct_mass_input=None):
+def stepped(built, n_steps):
     """*n_steps* steps of a scene, stage by stage; the arrays after the potential and after the actual growth of the
     last step."""
     ds = built.populations[0].data_structure
     for step in range(n_steps):
-        if struct_mass_input is not None:
-            ds.set("struct_mass_input", np.full(len(ds.entity_ids("Plant")), struct_mass_input))
         for stage in ("potential", "actual", "segmentation", "postsegmentation"):
             run_stage(built, stage)
             if step == n_steps - 1 and stage == "potential":
                 potential = {name: np.array(ds.get(name)) for name in (
                     "length", "radius", "initial_length", "initial_radius", "potential_length", "potential_radius",
-                    "struct_mass", "volume", "root_tissue_density", "type")}
+                    "struct_mass", "volume", "type")}
             if step == n_steps - 1 and stage == "actual":
                 actual = {name: np.array(ds.get(name)) for name in ("length", "radius", "struct_mass_produced")}
                 return potential, actual
@@ -40,14 +38,16 @@ def test_half_satisfied_growth_takes_half_the_increments():
     run_stage(built, "potential")
     growth = built.populations[0].instance.growth
     arrays = {name: np.array(ds.get(name)) for name in ("type", "initial_radius", "initial_length", "potential_radius",
-                                                         "potential_length", "root_tissue_density")}
+                                                         "potential_length", "root_order")}
+    density = growth.tissue_density(arrays["root_order"], WHEAT["root_tissue_density"],
+                                    WHEAT["new_root_tissue_density"])
     demand = np.sum((growth._volume(arrays["type"], arrays["potential_radius"], arrays["potential_length"])
                      - growth._volume(arrays["type"], arrays["initial_radius"], arrays["initial_length"]))
-                    * arrays["root_tissue_density"])
-    ds.set("struct_mass_input", np.full(1, demand / 2.))
+                    * density)
+    ds.set("struct_mass_input", np.full(1, demand / 2. / growth.time_step))    # a rate: half the demand in the step
     assert growth.satisfaction_coefficient(
         arrays["type"], arrays["initial_radius"], arrays["initial_length"], arrays["potential_radius"],
-        arrays["potential_length"], arrays["root_tissue_density"])[0] == pytest.approx(0.5, rel=1e-12)
+        arrays["potential_length"], density, np.full(1, demand / 2.))[0] == pytest.approx(0.5, rel=1e-12)
     run_stage(built, "actual")
     increments = np.array(ds.get("length")) - arrays["initial_length"]
     expected = (arrays["potential_length"] - arrays["initial_length"]) * 0.5
