@@ -41,7 +41,7 @@ import numpy as np
 import pandas as pd
 
 from openalea.metafspm.coupling.component import (NewNodes, StructuralComponent, input_variable, parameter,
-                                                   state_variable)
+                                                   planting_variable, state_variable)
 from openalea.metafspm.coupling.geometry import follow_parents, roll_right
 from openalea.metafspm.data_structure import random_streams
 from openalea.metafspm.data_structure.configs import PropsConfig, ScalesConfig
@@ -292,6 +292,10 @@ class RootArchitecture(StructuralComponent):
                                                                                 "recalibrated)", by=BY, default=1.)
 
     # --- The elements' placement (_placement: their start, end and frame) ---
+    x: float = planting_variable("x")
+    y: float = planting_variable("y")
+    z: float = planting_variable("z")
+    rotation: float = planting_variable("rotation")
     x1: float = state_variable(unit="m", description="The element's start, x", kind=DESCRIPTOR,
                                default=0., scale=SubOrgan)
     y1: float = state_variable(unit="m", description="The element's start, y", kind=DESCRIPTOR,
@@ -1349,7 +1353,8 @@ class RootArchitecture(StructuralComponent):
         return {"living_struct_mass": living, "total_living_struct_mass": totals}
 
     @postsegmentation
-    def _placement(self, length, azimuth, angle_down, angle_roll, original_radius, gravitropism, placement) -> dict:
+    def _placement(self, length, azimuth, angle_down, angle_roll, original_radius, gravitropism, placement, x, y, z,
+                   rotation) -> dict:
         """The elements' start, end and frame, as rhizodep's drawing places them (metafspm's follow_parents, PlantGL's
         turtle): from its plant's position (minus its sowing depth), heading down, rolled by its rotation, each element
         from its parent's end turns by its azimuth (a root leaving the base), its angle_down and its angle_roll, bends
@@ -1358,15 +1363,14 @@ class RootArchitecture(StructuralComponent):
         if not np.any(np.asarray(placement) > 0):
             return None
         ds = self.data_structure
-        g = ds.structure
         plants = np.asarray(ds.entity_ids("Plant"))
         owner = np.asarray(ds.owner("Plant"))
-        base_position = np.array([[g.property(name).get(int(plant), 0.) for name in ("x", "y", "z")]
-                                  for plant in plants], dtype=float).reshape(-1, 3)
+        base_position = np.column_stack([np.asarray(x, dtype=float), np.asarray(y, dtype=float),
+                                         np.asarray(z, dtype=float)]).reshape(-1, 3)    # the planting's
         base_heading = np.tile([0., 0., -1.], (plants.size, 1))       # PlantGL's turtle turned down (down(180))
         base_up = np.tile([-1., 0., 0.], (plants.size, 1))
-        for k, plant in enumerate(plants.tolist()):
-            roll_right(base_heading[k], base_up[k], float(g.property("rotation").get(plant, 0.) or 0.))
+        for k, angle in enumerate(np.asarray(rotation, dtype=float).tolist()):
+            roll_right(base_heading[k], base_up[k], angle)
         parent = np.asarray(ds.parents(), dtype=np.int64)
         bases = np.flatnonzero(parent < 0)
         reference = np.ones(plants.size)
