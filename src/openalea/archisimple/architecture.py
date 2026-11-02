@@ -44,6 +44,7 @@ from openalea.metafspm.coupling.component import (NewNodes, StructuralComponent,
                                                    planting_variable, state_variable)
 from openalea.metafspm.coupling.geometry import follow_parents, roll_right
 from openalea.metafspm.data_structure import random_streams
+from openalea.metafspm.data_structure.random_streams import child_keys, plant_keys
 from openalea.metafspm.data_structure.configs import PropsConfig, ScalesConfig
 from openalea.metafspm.solve.decorator import actual, postsegmentation, potential, segmentation
 
@@ -67,23 +68,6 @@ TYPE_NODULE = 12
 EMERGENCE_IMPOSSIBLE, EMERGENCE_POSSIBLE = 0, 1
 # axis_type (RhizoDep's 'seminal' / 'nodal' / 'lateral')
 AXIS_SEMINAL, AXIS_NODAL, AXIS_LATERAL = 0, 1, 2
-
-
-EDGES = {"<": 0, "+": 1}
-
-
-def seed_keys(random_choice) -> np.ndarray:
-    """The lineage key of a plant's first element (its base), from the plant's random_choice."""
-    return (random_streams.bits(np.asarray(random_choice, dtype=np.int64).reshape(-1), stream="seed")
-            >> np.uint64(12)).astype(np.int64)
-
-
-def child_keys(parent_keys, edge, rank=0) -> np.ndarray:
-    """The lineage keys of new elements, from their parent's key, their edge to it and their rank among the parent's
-    children of that edge created at once: a pure function of the element's place in its plant.
-    52 bits, so that a key is exact in a float array."""
-    return (random_streams.bits(np.asarray(parent_keys, dtype=np.int64).reshape(-1), stream="lineage",
-                                step=EDGES[edge], draw=rank) >> np.uint64(12)).astype(np.int64)
 
 
 EVENTS = ("primordium_formation", "emergence", "cells_formation", "growth_stopped", "death")
@@ -511,7 +495,7 @@ class RootArchitecture(StructuralComponent):
         base_radius = parameters["D_ini"] / 2.
         length = parameters["initial_segment_length"]
         initial_mass = parameters["volume"] * tissue_density
-        base_key = int(seed_keys(parameters["random_choice"])[0])
+        base_key = int(plant_keys(parameters["random_choice"])[0])
         add(None, "/", False, dict(
             type=TYPE_BASE, root_order=1, lateral_root_emergence_possibility=EMERGENCE_IMPOSSIBLE, emergence_cost=0.,
             angle_down=0., angle_roll=0., length=length, radius=base_radius, original_radius=base_radius,
@@ -1079,7 +1063,7 @@ class RootArchitecture(StructuralComponent):
 
     def _default(self, name):
         """A variable's value for new elements (its declared default)."""
-        return self.data_structure._variable_meta().get(name, {}).get("default", 0.)
+        return self.data_structure.default(name)
 
     @segmentation
     def _dist_to_ramif(self, dist_to_ramif, type, root_order, length, radius, initial_length, volume, struct_mass,

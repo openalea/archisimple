@@ -79,7 +79,7 @@ def record(scene, plant=0, decode=None) -> Record:
     ids = np.asarray(ds.entity_ids("node"))[owner == plant].tolist()
     decode = decode or {}
     props = {}
-    for name, spec in growth._variable_specs.items():
+    for name, spec in growth.variable_specs.items():
         if spec.variable_type in ("state_variable", "input") and ds.location(name) == "node":
             values = np.asarray(ds.get(name))[owner == plant]
             codes = decode.get(name)
