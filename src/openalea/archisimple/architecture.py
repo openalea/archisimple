@@ -1586,6 +1586,6 @@ class RootArchitecture(StructuralComponent):
         """The end (x2, y2, z2) of each of *bearers*, elements of another model sharing the plant, its placement (one
         variable for every element: the shoot model's x2 is ArchiSimple's), as an (n, 3) array."""
         ds = self.data_structure
-        base = ds.__dict__.get("_base", ds)          # the entity view's DataStructure: its values outside the view
+        base = ds.base                               # the entity view's DataStructure: its values outside the view
         index = np.atleast_1d(base.index_of(bearers))
         return np.column_stack([np.asarray(base.get(name), dtype=float)[index] for name in ("x2", "y2", "z2")])
