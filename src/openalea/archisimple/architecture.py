@@ -796,7 +796,7 @@ class RootArchitecture(StructuralComponent):
         The supply zones are the resources' (supply_zones).
         """
         ds = self.data_structure
-        time_step = float(self.time_step)
+        time_step = self.dt
         temperature_factor = temperature_modification
         thermal_time_step = time_step * temperature_factor
         apex = self._apex()
@@ -919,7 +919,7 @@ class RootArchitecture(StructuralComponent):
         radius (limited_potential_radius), the times; the nodules' thickening (thicken_nodules).
         """
         ds = self.data_structure
-        time_step = float(self.time_step)
+        time_step = self.dt
         temperature_factor = temperature_modification
         thermal_time_step = time_step * temperature_factor
         clocks = Clocks(locals())                       # the times since events, from the arguments
@@ -1027,7 +1027,7 @@ class RootArchitecture(StructuralComponent):
         satisfaction_coefficient). Completed as RhizoDep's actual growth: the apices that could elongate are
         segmented, the primordia that elongate emerge.
         """
-        time_step = float(self.time_step)
+        time_step = self.dt
         volume_of = self._volume
         root_tissue_density = self.tissue_density(root_order, root_tissue_density, new_root_tissue_density)
         satisfaction = self.satisfaction_coefficient(type, initial_radius, initial_length, potential_radius,
@@ -1149,7 +1149,7 @@ class RootArchitecture(StructuralComponent):
         ds = self.data_structure
         labels, scales = ds.structure.labels, ds.structure.scales
         ids = np.asarray(ds.entity_ids("node"))
-        time_step = float(self.time_step)
+        time_step = self.dt
         indptr, _ = ds.children()
         n_children = np.diff(np.asarray(indptr))
         p = {name: np.asarray(self._parameter(name), dtype=float) for name in self.SEGMENTATION_PARAMETERS}
