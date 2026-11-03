@@ -25,7 +25,7 @@ stage                   steps
 ======================= ====================================================================
 potential               ``_initial_length``, ``_potential_length``, ``_theoretical_radius``
 actual                  ``_length``
-segmentation            ``_dist_to_ramif``
+segmentation            ``_dist_to_ramif``, ``_nodal_axes_emerged``
 postsegmentation        ``_distance_from_tip``, ``_root_hair_length`` (empty here),
                         ``_living_struct_mass``, ``_placement``
 ======================= ====================================================================
@@ -47,7 +47,7 @@ soil temperature :math:`T` in contact with the element, with :math:`x = A\,(T - 
 or when :math:`C = 1` and :math:`x < 0`; otherwise :math:`f` is clipped at 0 from below. The defaults
 (:math:`T_\text{ref} = 0`, :math:`A = 0.05`, :math:`B = 0`, :math:`C = 0`) give :math:`f = 0.05\,T`, 1 at 20 °C and 0.75
 at the default soil temperature, 15 °C. An apex of zero length takes its parent's soil temperature before the factor
-is computed.
+is computed (an apex borne by another model's element, below, keeps its own).
 
 **Clocks** (``Clocks``): each element counts the actual and the thermal time since five events (the primordium's
 formation, the emergence, the cells' formation, the growth's stop, the death). A clock that runs advances by
@@ -91,6 +91,45 @@ Each seminal or nodal root draws, from its own key (see *Random draws* below), i
 
 The seedling's masses: :math:`V = \pi r^2 l` (a nodule :math:`\tfrac{4}{3}\pi r^3`), :math:`m = V \rho_\text{new}`
 (``new_root_tissue_density``), its living mass :math:`m` (``_initial_values``).
+
+
+On another model's plant: anchors and sites
+===========================================
+
+When another model builds the plant too (a shoot model's seed, crown and phytomers), ArchiSimple grows its roots
+there by three declarations; without them (one plant of roots only) it is unchanged.
+
+**Its entities** (``RootArchitecture.entities = {"label": ("RootSegment", "RootApex")}``): metafspm's ``EntityView``.
+The component's steps see its roots only: their arrays, folds, orders and sums per plant. A root borne by another
+model's element is a base of the view (its parent is outside it).
+
+**An anchor** (``root_anchor``, a per-plant parameter: a selector of metafspm's ``MPG.find_anchor``, e.g.
+``{"label": "Seed"}``, with its optional ``scale``, ``where``, ``first``, and ``edge``). ``initiate_plant`` hangs the
+base segment on that vertex (``'+'`` by default, or ``'<'``), and the seedling's seminal and nodal roots ``'+'`` on
+it instead of on the base segment; their emergence delays, draws and values are the seedling's. The vertex is another
+initiator's, built before (the plant model's ``initiators`` in order).
+
+**Sites** (``RootArchitecture._nodal_axes_emerged``). Another component of the plant model (a rule: e.g. N nodal
+roots per emerged leaf, on its axis' first phytomer) writes ``nodal_axes_requested`` :math:`R_s`, the cumulative
+number of root axes asked for on each Phytomer :math:`s`; the component keeps ``nodal_axes_emerged`` :math:`E_s`. At
+each call it grows
+
+.. math::
+
+   n_s = \lfloor R_s \rfloor - E_s
+
+new axes on each site with :math:`n_s \ge 1` and a bearer (``ds.bearer``: the site's first SubOrgan; a site without
+one keeps its request), then :math:`E_s \leftarrow E_s + n_s`: a request is never lost nor replaced, a lowered one
+grows nothing. Each new axis is an Axis, GrowthUnit, Phytomer and Organ of its plant (as the seedling's roots), its
+apex a nodal primordium ``'+'`` on the bearer, with the seedling's nodal roots' values: its radius
+:math:`|\mathcal{N}(\bar r, \text{CVDD}\,\bar r)|`, :math:`\bar r = \rho_\text{nod}\,D_\text{ini}/2`, its
+``angle_down`` and ``azimuth`` drawn as theirs, its growth duration a main root's (:math:`\gamma`), no emergence
+delay: it emerges at the next potential growth, ``axis_type`` nodal. The scale of the sites is the Phytomer
+(``SITE``): a declaration's place is the class's, not a scenario's.
+
+**Placement.** A root borne by another model's element starts at that element's end (its ``x2``, ``y2``, ``z2``: one
+variable for every element, the other model placing its own), heading down in its plant's frame; the elasticity's
+reference radius is the plant's first base's (its collar).
 
 
 Determinism: growth and life durations
@@ -356,11 +395,13 @@ on two uniform draws). The keys (52 bits, exact in a float array):
    k_\text{base} = \text{bits}(\mathrm{random\_choice};\ \text{"seed"}) \gg 12, \qquad
    k_\text{child} = \text{bits}(k_\text{parent};\ \text{"lineage"},\ \text{edge},\ \text{rank}) \gg 12
 
-(``seed_keys``, ``child_keys``; edge 0 for ``<``, 1 for ``+``; rank the child's rank among the parent's children of that
+(``seed_keys``, ``child_keys``; edge 0 for ``<``, 1 for ``+``, 2 for ``/``; rank the child's rank among the parent's children of that
 edge created at once; a nodule has rank 1 on its site). The streams: ``azimuth``, ``lateral_angle_down``,
 ``lateral_radius`` (the seedling's roots, by their own key; the primordia, by their site's key), ``segment_angle_down``,
 ``segment_angle_roll`` (by the cut apex's key), ``bearer_angle_roll``, ``lateral_angle_roll``, ``nodule`` (by the
-site's key). A plant's draws therefore depend neither on the order the elements are visited nor on the other plants of
+site's key). A nodal axis on a site (another model's Phytomer) is keyed by the site's key, the child ``/`` of its
+plant's key :math:`k_\text{base}` of rank the site's among its plant's Phytomers (by their ids), then by its rank on
+the site (``+``, :math:`E_s` for the first of a request). A plant's draws therefore depend neither on the order the elements are visited nor on the other plants of
 its population.
 
 
@@ -374,4 +415,8 @@ component's: :math:`D_\text{ini}`, :math:`D_\text{min}`, IPD from mm to m; EL fr
 from g cm⁻³ to g m⁻³ (:math:`\times 10^6`); ER from day⁻¹ to s⁻¹; the delays from days to s. It sets the life duration's
 exponent to 2, the main roots' extender to 1, the ratios of the first-order roots' diameters to :math:`D_\text{ini}` to
 1, and ``radial_growth`` on when SGC is positive. ``PEA``, ``MAIZE`` and ``PEACH`` are the paper's calibrations;
-``WHEAT`` is RhizoDep's calibration of winter wheat (cv. Soissons) in Wheat-BRIDGES, in this form.
+``WHEAT`` is RhizoDep's calibration of winter wheat (cv. Soissons) in Wheat-BRIDGES, in this form. ``WHEAT_ON_A_SHOOT``
+is ``WHEAT`` for a plant whose seed and crown are a shoot model's: six roots from the seed (``n_seminal_roots``,
+the primary root included; wheat has five or six: Kirby, 2002; Manske and Vlek, 2002) and none of the seedling's own
+nodal roots (``n_adventitious_roots`` 0: the sites grow them); the plant's scenario adds its ``root_anchor``. The
+insertion angles and azimuths of the seminal and nodal roots are the component's defaults, without a source.

@@ -16,6 +16,16 @@ WHEAT   winter wheat (cv. Soissons): the architecture's parameters of RhizoDep's
         LDs such that a root of D_ini lives as long as there (56.7 days); the main roots' durations extended 100 times,
         as there (GDs·d² alone would stop a 0.7 mm primary root after about 4 days: wheat's main roots are thinner than
         maize's); the nodal roots 0.95 times D_ini; laterals up to the third order, as there.
+WHEAT_ON_A_SHOOT
+        WHEAT for a plant whose seed and crown are another model's (a shoot model's, metafspm's use case 1): six roots
+        from the seed (n_seminal_roots, the primary root included: wheat has five or six seminal roots, the radicle
+        and two pairs, the sixth not always: Kirby, 2002, Botany of the wheat plant, in Bread Wheat, FAO Plant
+        Production and Protection Series 30; Manske and Vlek, 2002, Root architecture - wheat as a model plant, in
+        Plant Roots: The Hidden Half, 3rd ed.), and no nodal roots of the seedling's own (n_adventitious_roots 0: they
+        grow where the plant model asks for them, nodal_axes_requested on its phytomers). Not a species of SPECIES: the
+        plant's scenario adds its root_anchor (e.g. {"label": "Seed"}). Without a source (the component's defaults):
+        the seminal and nodal roots' insertion angle (60 ± 10°) and azimuths, the nodal roots' first diameter
+        (WHEAT's, 0.95 D_ini, Wheat-BRIDGES' calibration rather than a measure of nodal roots).
 SPECIES {name: parameters}: the four.
 """
 DAY = 86400.
@@ -51,4 +61,5 @@ WHEAT = archisimple(Di=0.7, EL=56.17, Dmin=0.122, GDs=8.6282, IPD=4.74, RDM=0.57
                     main_roots_growth_extender=100, D_adv_to_D_ini_ratio=0.95, initial_segment_length=0.001,
                     initial_apex_length=0., segment_length=0.0045, root_order_limitation=True,
                     root_order_treshold=3)
+WHEAT_ON_A_SHOOT = dict(WHEAT, n_seminal_roots=6, n_adventitious_roots=0)
 SPECIES = {"wheat (Soissons)": WHEAT, "pea": PEA, "maize": MAIZE, "peach": PEACH}

@@ -20,7 +20,13 @@ The plant's structure, in the MPG:
      ├─ Axis (RootAxis)  the primary root        GrowthUnit ─ Phytomer ─ Organ (RootInternode), its `<` chain of
      │                                           SubOrgans: the base segment (the collar, the seed's place), the apex
      ├─ Axis             each seminal root       its Organ's first SubOrgan, its apex, branched (+) on the base
-     └─ Axis             each nodal root         the same (on a shoot phytomer once a shoot model bears them)
+     └─ Axis             each nodal root         the same; or '+' on a site's bearer (below)
+
+On a plant another model builds too (a shoot model's seed, crown and phytomers), the component sees its roots only
+(`entities`, metafspm's EntityView); with the plant's `root_anchor` (a selector of MPG.find_anchor, e.g.
+{"label": "Seed"}) the base segment and the seedling's roots hang '+' on that vertex; and the nodal roots a rule
+component asks for on the phytomers (`nodal_axes_requested`, cumulative) grow '+' on each phytomer's bearer (its
+first SubOrgan), their number kept (`nodal_axes_emerged`): sites.
 
 A lateral root is an Organ of its bearer's Axis, its first SubOrgan branched (+) on its bearer's segment. Every
 element is a SubOrgan (a RootSegment, or a RootApex for an axis' tip), carrying the variables below; elements are
@@ -41,8 +47,8 @@ from math import floor, pi
 import numpy as np
 import pandas as pd
 
-from openalea.metafspm.coupling.component import (NewNodes, StructuralComponent, input_variable, parameter,
-                                                   planting_variable, setting, state_variable)
+from openalea.metafspm.coupling.component import (NewComplexes, NewNodes, StructuralComponent, input_variable,
+                                                   parameter, planting_variable, setting, state_variable)
 from openalea.metafspm.coupling.geometry import follow_parents, roll_right
 from openalea.metafspm.data_structure import random_streams
 from openalea.metafspm.data_structure.random_streams import child_keys, plant_keys
@@ -268,6 +274,20 @@ class RootArchitecture(StructuralComponent):
                                               value_comment="infinite by default: no limitation", by="model_shoot",
                                               default=float('inf'), scale=ScalesConfig.Plant)
 
+    # --- Sites: new root axes another model asks for on its entities (_nodal_axes_emerged) ---
+    nodal_axes_requested: float = input_variable(unit="adim", description="The cumulative number of new root axes "
+                                                                          "(nodal roots) asked for on each entity of "
+                                                                          "the site location, borne by its bearer (its "
+                                                                          "first SubOrgan, ds.bearer)",
+                                                 value_comment="0 by default: no site; written by a rule component of "
+                                                               "the plant model (e.g. N nodal roots per emerged leaf "
+                                                               "on its axis' first phytomer); only its increases count",
+                                                 by="model_shoot", default=0., scale=ScalesConfig.Phytomer)
+    nodal_axes_emerged: float = state_variable(unit="adim", description="The number of root axes grown on each entity "
+                                                                        "of the site location, of those asked for "
+                                                                        "(nodal_axes_requested)",
+                                               kind=DESCRIPTOR, default=0., scale=ScalesConfig.Phytomer)
+
     life_duration_diameter_exponent: float = parameter(unit="adim", description="The exponent of the diameter in the "
                                                                                 "life duration LDs·d^e·density: 1, "
                                                                                 "RhizoDep's (its legacy and main "
@@ -424,6 +444,15 @@ class RootArchitecture(StructuralComponent):
                                     value_comment="Wheat-BRIDGES' drawing value", by=BY, default=0.06)
     placement: bool = setting(unit="adim", description="Whether the elements are placed at each call (_placement)",
                               default=True)
+    root_anchor: object = parameter(unit="", description="The vertex of another initiator's structure the root system "
+                                                         "hangs on (a seed): a selector of metafspm's "
+                                                         "MPG.find_anchor, {'label': 'Seed'}, with its optional "
+                                                         "'scale', 'where' and 'first', and 'edge' (the base "
+                                                         "segment's, '+' by default, or '<'); the seminal and nodal "
+                                                         "roots of the seedling are then '+' on it",
+                                    value_comment="None: the base segment (the collar) is a topological root of its "
+                                                  "plant", by=BY, default=None, dtype="object",
+                                    scale=ScalesConfig.Plant)
 
     # --- The elements' angles (degrees; drawn when random, else their means) ---
     seminal_root_azimuth: float = parameter(unit="°", description="Mean azimuth a seminal root leaves the base in",
@@ -474,6 +503,10 @@ class RootArchitecture(StructuralComponent):
     # initial_struct_mass is already shared out, which would lose amounts
     partition_weight = "living_struct_mass"
     repartition = "end_of_call"
+
+    # The entities it owns (metafspm's EntityView): on a plant shared with a shoot model, its steps see its roots only
+    # (the nodules are RootSegments); a root borne by another model's entity (a seed, a stem element) is a base there
+    entities = {"label": ("RootSegment", "RootApex")}
 
     # What RhizoDep's new elements start with at 0 (RootGrowthModel.ADDING_A_CHILD(nil_properties=True)), whatever
     # the declared defaults
@@ -657,10 +690,12 @@ class RootArchitecture(StructuralComponent):
 
     @classmethod
     def initiate_plant(cls, g, plant, parameters):
-        """RhizoDep's seedling under *plant* (the class docstring's structure), its values on the MPG."""
+        """RhizoDep's seedling under *plant* (the class docstring's structure), its values on the MPG; with a
+        root_anchor, its base segment and the roots it bears hang on that vertex of another initiator's structure."""
         parameters = cls.plant_parameters(parameters)
         elements = cls.seedling(parameters)
         scales, labels = g.scales, g.labels
+        anchor, anchor_edge = cls._anchor(g, plant, parameters["root_anchor"])
         vids = {}
 
         def new_organ():
@@ -672,12 +707,16 @@ class RootArchitecture(StructuralComponent):
 
         for index, e in enumerate(elements):
             label = labels.SubOrgan.RootApex if e["apex"] else labels.SubOrgan.RootSegment
-            if e["parent"] is None:
+            if e["parent"] is None and anchor is None:
                 vid = g.add_component(new_organ(), **PropsConfig(scale=scales.SubOrgan, edge_type='/', label=label))
+            elif e["parent"] is None:
+                vid = g.add_component_with_topo(new_organ(), anchor, **PropsConfig(scale=scales.SubOrgan,
+                                                                                   edge_type=anchor_edge, label=label))
             elif e["edge"] == "<":
                 vid = g.add_child(vids[e["parent"]], **PropsConfig(scale=scales.SubOrgan, edge_type='<', label=label))
             else:
-                vid = g.add_component_with_topo(new_organ(), vids[e["parent"]],
+                bearer = anchor if anchor is not None and e["parent"] == 0 else vids[e["parent"]]
+                vid = g.add_component_with_topo(new_organ(), bearer,
                                                 **PropsConfig(scale=scales.SubOrgan, edge_type='+', label=label))
             vids[index] = vid
             for name, value in e["values"].items():
@@ -686,6 +725,18 @@ class RootArchitecture(StructuralComponent):
             g.property("axis_apex_id")[vids[index]] = vids[e["axis_apex"]]
         g.property("total_living_struct_mass")[plant] = float(sum(e["values"]["living_struct_mass"]
                                                                   for e in elements))
+
+    @staticmethod
+    def _anchor(g, plant, selector) -> tuple:
+        """(the vertex the root system hangs on, the base segment's edge to it) from the plant's root_anchor (a
+        selector of MPG.find_anchor, with an optional 'edge'); (None, None) without one."""
+        if selector is None:
+            return None, None
+        selector = dict(selector)
+        edge = selector.pop("edge", "+")
+        if edge not in ("+", "<"):
+            raise ValueError(f"root_anchor: the base segment's edge is '+' or '<', got {edge!r}")
+        return g.find_anchor(plant, **selector), edge
 
     # ── Shared helpers of the steps ─────────────────────────────────────────────────────────────────────────────
 
@@ -762,7 +813,7 @@ class RootArchitecture(StructuralComponent):
         ds = self.data_structure
         parent = np.asarray(ds.parents())
         temperature = np.array(soil_temperature, dtype=float)
-        zero_apex = self._apex() & (length == 0.)
+        zero_apex = self._apex() & (length == 0.) & (parent >= 0)     # a base on another model's entity: its own
         temperature[zero_apex] = soil_temperature[parent[zero_apex]]
         factor = temperature_modification(temperature, process_at_T_ref, T_ref, A, B, C)
         zero = np.zeros(length.shape)
@@ -1104,7 +1155,7 @@ class RootArchitecture(StructuralComponent):
               "actual_time_since_emergence", "actual_time_since_cells_formation", "actual_time_since_growth_stopped",
               "actual_time_since_death", "thermal_time_since_primordium_formation", "thermal_time_since_emergence",
               "thermal_time_since_cells_formation", "thermal_potential_time_since_emergence",
-              "thermal_time_since_growth_stopped", "thermal_time_since_death", "temperature_modification")
+              "thermal_time_since_growth_stopped", "thermal_time_since_death", "temperature_modification", "axis_type")
     # What segmentation shares between the segments by their mass
     SHARED = ("initial_struct_mass", "struct_mass_produced")
     # The per-plant parameters segmentation reads
@@ -1362,6 +1413,86 @@ class RootArchitecture(StructuralComponent):
                 "actual_time_since_cells_formation": actual_cells, "thermal_time_since_cells_formation": thermal_cells,
                 "angle_roll": new_angle_roll, "new_elements": new}
 
+    # ── Sites: root axes on another model's entities (nodal roots on a shoot's phytomers) ─────────────────────────
+    #
+    # A model of the plant (a rule component) writes nodal_axes_requested, the cumulative number of root axes it asks
+    # for on each entity of the site location (a Phytomer). ArchiSimple grows the difference with those it has grown
+    # (nodal_axes_emerged): each a new Axis / GrowthUnit / Phytomer / Organ chain, as its seminal roots have, its apex
+    # a nodal primordium '+' on the site's bearer (its first SubOrgan: another model's element), emerging at the next
+    # potential growth. The draws are keyed by lineage: the site's key (its plant's, and its rank among its plant's
+    # site entities), then the axis' rank on its site; no request is lost or replaced, none drawn twice.
+
+    # The site location (the scale of nodal_axes_requested)
+    SITE = "Phytomer"
+    # The per-plant parameters a new nodal axis reads
+    NODAL_PARAMETERS = ("random_choice", "D_ini", "D_adv_to_D_ini_ratio", "CVDD", "GDs", "LDs",
+                        "new_root_tissue_density", "life_duration_diameter_exponent", "main_roots_growth_extender",
+                        "adventitious_root_azimuth", "base_root_azimuth_deviation", "base_root_insertion_angle",
+                        "base_root_insertion_angle_deviation")
+
+    @segmentation
+    def _nodal_axes_emerged(self, nodal_axes_requested, nodal_axes_emerged) -> dict:
+        """
+        The root axes asked for on the site entities and not grown yet (the whole part of nodal_axes_requested minus
+        nodal_axes_emerged), each a nodal primordium '+' on its site's bearer (ds.bearer: its first SubOrgan), with the
+        seedling's nodal roots' values: its radius D_ini / 2 · D_adv_to_D_ini_ratio (drawn, CVDD), its azimuth and
+        insertion angle drawn, its durations a main root's (main_roots_growth_extender), no emergence delay. A site
+        without a SubOrgan yet keeps its request for a later step.
+        """
+        ds = self.data_structure
+        labels, scales = ds.structure.labels, ds.structure.scales
+        emerged = np.array(nodal_axes_emerged, dtype=float)
+        missing = np.floor(np.asarray(nodal_axes_requested, dtype=float)) - emerged
+        site_ids = np.asarray(ds.entity_ids(self.SITE), dtype=np.int64)
+        sites = np.flatnonzero(missing >= 1.)
+        bearers = (np.asarray(ds.bearer(self.SITE, site_ids[sites]), dtype=np.int64) if sites.size
+                   else np.zeros(0, dtype=np.int64))
+        sites, bearers = sites[bearers >= 0], bearers[bearers >= 0]
+        if sites.size == 0:
+            return {"nodal_axes_emerged": emerged, "new_nodal_axes": NewNodes(parent=np.zeros(0, dtype=np.int64))}
+
+        # The new axes: per site, its missing ones, ranked after those it has
+        counts = missing[sites].astype(np.int64)
+        site_of = np.repeat(np.arange(sites.size), counts)          # each axis' site (its position in sites)
+        rank = (emerged[sites][site_of].astype(np.int64)
+                + np.arange(site_of.size) - (np.cumsum(counts) - counts)[site_of])
+        site_plant = np.asarray(ds.owner("Plant", of=self.SITE), dtype=np.int64)
+        plant = site_plant[sites][site_of]                           # each axis' plant (its index)
+        p = {name: np.asarray(self.parameter_values(name, "Plant"), dtype=float)[plant]
+             for name in self.NODAL_PARAMETERS}
+
+        # Their keys: the site's, from its plant's key and its rank among the plant's site entities
+        order = np.lexsort((site_ids, site_plant))
+        site_rank = np.empty(site_ids.size, dtype=np.int64)
+        site_rank[order] = np.arange(order.size) - np.searchsorted(site_plant[order], site_plant[order])
+        site_keys = child_keys(plant_keys(p["random_choice"].astype(np.int64)), "/", rank=site_rank[sites][site_of])
+        key = child_keys(site_keys, "+", rank=rank)
+
+        # Their draws, as the seedling's nodal roots
+        azimuth = np.abs(random_streams.normal(key, p["adventitious_root_azimuth"], p["base_root_azimuth_deviation"],
+                                               stream="azimuth"))
+        angle_down = np.abs(random_streams.normal(key, p["base_root_insertion_angle"],
+                                                  p["base_root_insertion_angle_deviation"], stream="lateral_angle_down"))
+        mean = p["D_ini"] / 2. * p["D_adv_to_D_ini_ratio"]
+        radius = (np.abs(random_streams.normal(key, mean, mean * p["CVDD"], stream="lateral_radius")) if self.random
+                  else mean)
+        values = self._nil_values(p, TYPE_ADVENTITIOUS_BEFORE_EMERGENCE, 1, angle_down, 5, 0., radius)
+        values.update(emergence_delay_in_thermal_time=0., key=key, azimuth=azimuth, axis_type=AXIS_NODAL,
+                      growth_duration=p["GDs"] * (2. * radius) ** 2 * p["main_roots_growth_extender"])
+
+        # Their complexes: per axis, an Axis of its plant, its GrowthUnit, Phytomer and Organ
+        levels = ((scales.Axis, labels.Axis.Root), (scales.GrowthUnit, labels.GrowthUnit.Root),
+                  (scales.Phytomer, labels.Phytomer.Root), (scales.Organ, labels.Organ.RootInternode))
+        table = np.arange(len(levels) * site_of.size).reshape(site_of.size, len(levels))
+        plant_ids = np.asarray(ds.entity_ids("Plant"), dtype=np.int64)
+        complexes = NewComplexes(anchor=np.column_stack([plant_ids[plant], -1 - table[:, :-1]]).reshape(-1),
+                                 scale=np.tile([scale for scale, _ in levels], site_of.size),
+                                 label=np.tile(np.array([label for _, label in levels], dtype=object), site_of.size))
+        new = NewNodes(parent=bearers[site_of], edge="+", label=labels.SubOrgan.RootApex, values=values,
+                       complexes=complexes, complex=-1 - table[:, -1])
+        emerged[sites] += counts
+        return {"nodal_axes_emerged": emerged, "new_nodal_axes": new}
+
     # ── After growth (RootGrowthModel.post_growth_updating, standalone: the repartition is metafspm's) ─────────
 
     @postsegmentation
@@ -1409,7 +1540,9 @@ class RootArchitecture(StructuralComponent):
         turtle): from its plant's position (minus its sowing depth), heading down, rolled by its rotation, each element
         from its parent's end turns by its azimuth (a root leaving the base), its angle_down and its angle_roll, bends
         towards the vertical by its elasticity (gravitropism times its original radius over its plant base's), and
-        goes its length forward. Skipped without placement (a setting)."""
+        goes its length forward. A root borne by another model's element (a seed, a stem element) starts at that
+        element's end (its x2, y2, z2: the other model's placement), heading down as a base. Skipped without placement
+        (a setting)."""
         if not self.placement:
             return None
         ds = self.data_structure
@@ -1423,13 +1556,36 @@ class RootArchitecture(StructuralComponent):
             roll_right(base_heading[k], base_up[k], angle)
         parent = np.asarray(ds.parents(), dtype=np.int64)
         bases = np.flatnonzero(parent < 0)
+        first_bases = bases[np.unique(owner[bases], return_index=True)[1]]      # each plant's first: its collar
         reference = np.ones(plants.size)
-        reference[owner[bases]] = np.where(original_radius[bases] > 0., original_radius[bases], 1.)
+        reference[owner[first_bases]] = np.where(original_radius[first_bases] > 0., original_radius[first_bases], 1.)
         elasticity = np.asarray(gravitropism, dtype=float) * original_radius / reference[owner]
+        start = base_position[owner]
+        borne, bearers = self._borne_bases(bases)
+        if borne.size:
+            start[borne] = self._bearer_ends(bearers)
         position, heading, up, end = follow_parents(
-            np.asarray(ds.order("pre"), dtype=np.int64), parent, base_position[owner], base_heading[owner],
+            np.asarray(ds.order("pre"), dtype=np.int64), parent, start, base_heading[owner],
             base_up[owner], np.asarray(azimuth, dtype=float), np.asarray(angle_down, dtype=float),
             np.asarray(angle_roll, dtype=float), elasticity, np.asarray(length, dtype=float), np.array([0., 0., -1.]))
         return {"x1": position[:, 0], "y1": position[:, 1], "z1": position[:, 2], "x2": end[:, 0], "y2": end[:, 1],
                 "z2": end[:, 2], "heading_x": heading[:, 0], "heading_y": heading[:, 1], "heading_z": heading[:, 2],
                 "up_x": up[:, 0], "up_y": up[:, 1], "up_z": up[:, 2]}
+
+    def _borne_bases(self, bases) -> tuple:
+        """(the *bases* (node indices) borne by an element outside the component's entities, those elements' ids): a
+        seminal root on a seed, a nodal root on a stem element."""
+        ds = self.data_structure
+        structure = ds.structure
+        ids = np.asarray(ds.entity_ids("node"), dtype=np.int64)[bases]
+        parents = [structure.parent(int(vid)) for vid in ids.tolist()]
+        borne = np.array([parent is not None for parent in parents], dtype=bool)
+        return bases[borne], np.array([parent for parent in parents if parent is not None], dtype=np.int64)
+
+    def _bearer_ends(self, bearers) -> np.ndarray:
+        """The end (x2, y2, z2) of each of *bearers*, elements of another model sharing the plant, its placement (one
+        variable for every element: the shoot model's x2 is ArchiSimple's), as an (n, 3) array."""
+        ds = self.data_structure
+        base = ds.__dict__.get("_base", ds)          # the entity view's DataStructure: its values outside the view
+        index = np.atleast_1d(base.index_of(bearers))
+        return np.column_stack([np.asarray(base.get(name), dtype=float)[index] for name in ("x2", "y2", "z2")])

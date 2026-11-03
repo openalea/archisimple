@@ -71,7 +71,7 @@ In `example/tutorials/developer/`, after the first user tutorial:
 0. [Overview](example/tutorials/developer/00_overview.ipynb): the modules, the original model, the validation;
 1. [ArchiSimple in metafspm](example/tutorials/developer/01_archisimple_in_metafspm.ipynb): the component
    formalism on RootArchitecture, plant models and scenarios, the plant graph, forcings and a translator link,
-   populations, the roots in space;
+   populations, the roots in space, on another model's plant (anchors and sites);
 2. [Extend the component](example/tutorials/developer/02_extend_the_component.ipynb): a new variable and process.
 
 The component run alone and its records (what the tests use):
@@ -84,6 +84,14 @@ from openalea.archisimple.drawing import totals
 result = run(MAIZE, n_steps=24 * 10)          # 10 days, hourly: RootArchitecture alone
 print(totals(result.steps[-1]))
 ```
+
+On a plant another model builds too (metafspm's use case 1: a shoot model's seed, crown and phytomers), three
+declarations let ArchiSimple grow its roots there: its `entities` (its steps see its roots only, metafspm's entity
+view), an **anchor** (the plant's scenario entry `root_anchor = {"label": "Seed"}`: its seminal roots `'+'` on the
+seed another initiator built) and **sites** (the input `nodal_axes_requested`, the cumulative number of nodal roots a
+rule component asks for on each phytomer: each grows `'+'` on the phytomer's first element, none lost or repeated).
+`parameter_sets.WHEAT_ON_A_SHOOT` gives wheat's six seminal roots and leaves the nodal ones to the sites. The developer
+tutorial 1 (section 9) and `docs/equations.rst` show how.
 
 Docs: the components' declarations, the equations, the original model and every departure from it, the
 performance (`docs/`). Examples: `example/species.py`, `example/profile_population.py`. Tests: `pytest test` (the

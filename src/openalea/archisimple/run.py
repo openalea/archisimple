@@ -73,8 +73,8 @@ def record(scene, plant=0, decode=None) -> Record:
     """The *plant*-th plant's state (in the planting table's order). *decode*: {variable: {code: value}}, values
     written instead of the codes (e.g. a legacy's strings)."""
     population = scene.populations[0]
-    ds = population.data_structure
     growth = next(c for c in population.instance.components if isinstance(c, RootArchitecture))   # or a subclass
+    ds = growth.data_structure                  # its roots (an entity view on a plant shared with a shoot model)
     structure = ds.structure
     owner = np.asarray(ds.owner("Plant"))
     ids = np.asarray(ds.entity_ids("node"))[owner == plant].tolist()
