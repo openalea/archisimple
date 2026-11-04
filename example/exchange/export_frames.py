@@ -1,5 +1,5 @@
 """
-Exporting a growing root system as fspm-TF files: one frame per day, the format the other FSPM platforms (CPlantBox,
+Exporting a growing root system as encoding3d files: one frame per day, the format the other FSPM platforms (CPlantBox,
 GroIMP, VirtualPlantLab) and ParaView read.
 
     python export_frames.py [--days D]          frames in ./outputs/frames: frame_<step>.glb and scene.fspm.json
@@ -7,18 +7,18 @@ GroIMP, VirtualPlantLab) and ParaView read.
 The scene is ArchiSimple's (openalea.archisimple.run.scene, hourly steps). Its recorder (metafspm's SceneRecorder,
 its summaries switched off), given a frame_period, writes
 the whole scene every 24 steps: every root element at every scale with its variables (declared units, kinds, standard
-names), and the elements' cylinders as a mesh. The sequence is then checked with fspm-TF's validator.
+names), and the elements' cylinders as a mesh. The sequence is then checked with encoding3d's validator.
 
 A second, filtered export shows logging: only the Plant and SubOrgan scales and the variables needed to draw and
 measure the roots, in ./outputs/log/frames (outputs only: such frames are not reimported).
 
-Open outputs/frames/scene.fspm.json in ParaView with fspm-TF's reader plugin (fspm-TF/paraview/fspm_tf_reader.py) to
+Open outputs/frames/scene.fspm.json in ParaView with encoding3d's reader plugin (encoding3d/paraview/encoding3d_reader.py) to
 play the days; import_frames.py reads the files back.
 """
 import argparse
 import os
 
-from openalea.fspm_tf.validate import validate_sequence
+from openalea.encoding3d.validate import validate_sequence
 from openalea.metafspm.scene.recorder import SceneRecorder
 
 from openalea.archisimple.run import scene
@@ -41,14 +41,14 @@ def export(days: int = 10, outputs: str = OUTPUTS, frame_options: dict = None) -
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ArchiSimple's root system as fspm-TF frames, one per day")
+    parser = argparse.ArgumentParser(description="ArchiSimple's root system as encoding3d frames, one per day")
     parser.add_argument("--days", type=int, default=10)
     days = parser.parse_args().days
     index = export(days)
     report = validate_sequence(index)
     frames = sorted(name for name in os.listdir(os.path.dirname(index)) if name.endswith(".glb"))
     print(f"{len(frames)} frames ({folder_size(os.path.dirname(index)):.1f} MB) and their index: {index}")
-    print(f"fspm-TF validator: {len(report.errors)} error(s), {len(report.warnings)} warning(s)")
+    print(f"encoding3d validator: {len(report.errors)} error(s), {len(report.warnings)} warning(s)")
     log = export(days, os.path.join(OUTPUTS, "log"), frame_options=LOG)
     report = validate_sequence(log)
     print(f"logged (scales {LOG['scales']}, {len(LOG['variables'])} variables): {folder_size(os.path.dirname(log)):.1f} MB, "

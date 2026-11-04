@@ -12,7 +12,7 @@ ArchiSimple for users: a root system grown in a few lines, its results as tables
     simulate({"EL": 8e-4}, days=10)             another elongation rate
     simulate(days=10, soil_temperature=series)  a measured soil temperature (°C), by day
     simulate(days=10, outputs="outputs")        the run's files too: run.json, scenario.json, summary.csv, the
-                                                plant's summaries (Plant/), its frames (fspm-TF, every day)
+                                                plant's summaries (Plant/), its frames (encoding3d, every day)
 
 Every quantity is in the model's units: m, g, s; the summary's time in days. The scene runs with metafspm's
 forcings (the given inputs) and SceneRecorder (the summary, and the files with *outputs*).

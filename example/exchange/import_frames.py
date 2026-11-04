@@ -1,11 +1,11 @@
 """
-Importing fspm-TF files: the frames export_frames.py wrote (run first when missing), read two ways.
+Importing encoding3d files: the frames export_frames.py wrote (run first when missing), read two ways.
 
     python import_frames.py [--show]          figure in ./outputs/root_length_by_order.png
 
-1. As any platform reads them, with openalea.fspm_tf alone: the tables of each frame, the root elements' lengths and
+1. As any platform reads them, with openalea.encoding3d alone: the tables of each frame, the root elements' lengths and
    ends with their declared units, give the root length per root order and the rooting depth, day by day.
-2. Back into metafspm, with openalea.metafspm.io.fspm_tf.import_frame: the last frame rebuilds ArchiSimple's
+2. Back into metafspm, with openalea.metafspm.io.encoding3d.import_frame: the last frame rebuilds ArchiSimple's
    DataStructure (its MPG, its variables, bit for bit), from which a simulation could continue.
 """
 import argparse
@@ -15,8 +15,8 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from openalea import fspm_tf
-from openalea.metafspm.io.fspm_tf import import_frame
+from openalea import encoding3d
+from openalea.metafspm.io.encoding3d import import_frame
 
 from export_frames import OUTPUTS, export
 
@@ -24,9 +24,9 @@ INDEX = os.path.join(OUTPUTS, "frames", "scene.fspm.json")
 
 
 def lengths_by_day(index: str = INDEX) -> pd.DataFrame:
-    """The root length (m) per root order and the rooting depth (m), one row per frame, read with openalea.fspm_tf."""
+    """The root length (m) per root order and the rooting depth (m), one row per frame, read with openalea.encoding3d."""
     rows = []
-    for frame in fspm_tf.read_sequence(index):
+    for frame in encoding3d.read_sequence(index):
         elements = frame.data_structures[0].entity_set("SubOrgan")       # the root elements, one row each
         length, order = elements.columns["length"], elements.columns["root_order"]
         unit = elements.variables["length"].unit                       # as declared by the writer
@@ -40,16 +40,16 @@ def lengths_by_day(index: str = INDEX) -> pd.DataFrame:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ArchiSimple's fspm-TF frames read back")
+    parser = argparse.ArgumentParser(description="ArchiSimple's encoding3d frames read back")
     parser.add_argument("--show", action="store_true")
     show = parser.parse_args().show
     if not os.path.exists(INDEX):
         export()
     table = lengths_by_day()
-    print("Read with openalea.fspm_tf (root length per order, m; depth, m):")
+    print("Read with openalea.encoding3d (root length per order, m; depth, m):")
     print(table.round(4).to_string(index=False))
 
-    last = fspm_tf.read_index(INDEX)["frames"][-1]["path"]
+    last = encoding3d.read_index(INDEX)["frames"][-1]["path"]
     data_structures = import_frame(last)                               # {id: DataStructure}, as metafspm wrote them
     identifier, ds = next(iter(data_structures.items()))
     total = float(np.sum(ds.get("length")))
@@ -68,7 +68,7 @@ def main():
     table.plot(x="day", y="depth", ax=right, marker="o", legend=False)
     right.set_ylabel("depth (m)")
     right.set_title("Rooting depth")
-    figure.suptitle("ArchiSimple, read back from its fspm-TF frames")
+    figure.suptitle("ArchiSimple, read back from its encoding3d frames")
     figure.tight_layout()
     path = os.path.join(OUTPUTS, "root_length_by_order.png")
     figure.savefig(path, dpi=120)
