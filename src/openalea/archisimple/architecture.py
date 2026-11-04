@@ -283,6 +283,18 @@ class RootArchitecture(StructuralComponent):
                                                                "the plant model (e.g. N nodal roots per emerged leaf "
                                                                "on its axis' first phytomer); only its increases count",
                                                  by="model_shoot", default=0., scale=ScalesConfig.Phytomer)
+    site_x: float = input_variable(unit="m", description="Where the root axes grown on each entity of the site "
+                                                         "location start, x (the node the rule places them on)",
+                                   value_comment="NaN by default: at the end of the site's bearer", by="model_shoot",
+                                   default=np.nan, scale=ScalesConfig.Phytomer)
+    site_y: float = input_variable(unit="m", description="Where the root axes grown on each entity of the site "
+                                                         "location start, y", value_comment="NaN by default: at the "
+                                                                                            "end of the site's bearer",
+                                   by="model_shoot", default=np.nan, scale=ScalesConfig.Phytomer)
+    site_z: float = input_variable(unit="m", description="Where the root axes grown on each entity of the site "
+                                                         "location start, z", value_comment="NaN by default: at the "
+                                                                                            "end of the site's bearer",
+                                   by="model_shoot", default=np.nan, scale=ScalesConfig.Phytomer)
     nodal_axes_emerged: float = state_variable(unit="adim", description="The number of root axes grown on each entity "
                                                                         "of the site location, of those asked for "
                                                                         "(nodal_axes_requested)",
@@ -1541,8 +1553,9 @@ class RootArchitecture(StructuralComponent):
         from its parent's end turns by its azimuth (a root leaving the base), its angle_down and its angle_roll, bends
         towards the vertical by its elasticity (gravitropism times its original radius over its plant base's), and
         goes its length forward. A root borne by another model's element (a seed, a stem element) starts at that
-        element's end (its x2, y2, z2: the other model's placement), heading down as a base. Skipped without placement
-        (a setting)."""
+        element's end (its x2, y2, z2: the other model's placement), heading down as a base; a root borne by a site's
+        bearer at the site's position when the rule gives it (site_x, site_y, site_z: the node of the site's phytomer,
+        where a shoot model draws its bearer elsewhere). Skipped without placement (a setting)."""
         if not self.placement:
             return None
         ds = self.data_structure
@@ -1584,8 +1597,22 @@ class RootArchitecture(StructuralComponent):
 
     def _bearer_ends(self, bearers) -> np.ndarray:
         """The end (x2, y2, z2) of each of *bearers*, elements of another model sharing the plant, its placement (one
-        variable for every element: the shoot model's x2 is ArchiSimple's), as an (n, 3) array."""
+        variable for every element: the shoot model's x2 is ArchiSimple's), as an (n, 3) array; the position of the
+        site a bearer bears roots for instead when the rule gives it (site_x, site_y, site_z of the bearer's site, its
+        first SubOrgan's Phytomer: finite)."""
         ds = self.data_structure
         base = ds.base                               # the entity view's DataStructure: its values outside the view
         index = np.atleast_1d(base.index_of(bearers))
-        return np.column_stack([np.asarray(base.get(name), dtype=float)[index] for name in ("x2", "y2", "z2")])
+        ends = np.column_stack([np.asarray(base.get(name), dtype=float)[index] for name in ("x2", "y2", "z2")])
+        if not base.has("site_x"):
+            return ends
+        site = np.asarray(base.owner(self.SITE), dtype=np.int64)[index]
+        known = site >= 0
+        site_ids = np.asarray(base.entity_ids(self.SITE), dtype=np.int64)[site[known]]
+        own_bearer = np.zeros(index.size, dtype=bool)
+        own_bearer[known] = np.asarray(base.bearer(self.SITE, site_ids), dtype=np.int64) == np.asarray(bearers)[known]
+        positions = np.column_stack([np.asarray(base.get(name), dtype=float) for name in ("site_x", "site_y", "site_z")])
+        given = np.zeros(index.size, dtype=bool)
+        given[own_bearer] = np.isfinite(positions[site[own_bearer]]).all(axis=1)
+        ends[given] = positions[site[given]]
+        return ends

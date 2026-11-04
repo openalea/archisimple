@@ -144,6 +144,37 @@ def test_requested_nodal_axes_grow_on_their_site_s_bearer():
     assert np.all(np.asarray(view.get("length"))[index] > 0.)
 
 
+def test_nodal_axes_start_at_their_site_s_position_when_the_rule_gives_it():
+    """site_x, site_y, site_z (the rule's: the site's node) place the roots grown on the site's bearer; NaN (the
+    default) leaves them at the bearer's end; the seminal roots, on the seed, stay at the seed."""
+    scene = anchored_scene()
+    ds = scene.populations[0].data_structure
+    g = ds.structure
+    view = scene.populations[0].instance.growth.data_structure
+    phytomer, bearer = crown_phytomer(g)
+    site = ds.index_of([phytomer], location="Phytomer")
+    node = np.array([0.105, 0.045, -0.03 + 0.25 * CROWN_HEIGHT])
+    for name, value in zip(("site_x", "site_y", "site_z"), node):
+        values = np.array(ds.get(name))
+        assert np.isnan(values).all()                                   # by default: no position given
+        values[site] = value
+        ds.set(name, values)
+    request(scene, phytomer, 2)
+    scene.run()
+    index = view.index_of(nodal_roots(g, bearer))
+    start = np.column_stack([np.asarray(view.get(name))[index] for name in ("x1", "y1", "z1")])
+    np.testing.assert_allclose(start, np.tile(node, (2, 1)), atol=1e-15)
+    bases = np.flatnonzero(view.parents() < 0)
+    seminal = [k for k in bases.tolist() if k not in set(np.asarray(index).tolist())]
+    np.testing.assert_allclose(np.asarray(view.get("z1"))[seminal], -0.03, atol=1e-15)     # on the seed
+
+    values = np.array(ds.get("site_z"))
+    values[site] = np.nan                                               # none given: the bearer's end
+    ds.set("site_z", values)
+    scene.run()
+    np.testing.assert_allclose(np.asarray(view.get("z1"))[index], -0.03 + CROWN_HEIGHT / 2., atol=1e-15)
+
+
 def test_nodal_axes_draws_depend_on_their_lineage_only():
     """The same request on the same site gives the same roots, whatever was asked for before (in one or two
     requests)."""
