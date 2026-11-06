@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from openalea.metafspm.coupling.forcings import as_forcing, forcing_value
+from openalea.metafspm.coupling.forcings import as_forcing, forcing_mean, forcing_value
 from openalea.metafspm.scene.recorder import SceneRecorder
 from openalea.metafspm.scene.scenarios import parameter_table
 
@@ -53,6 +53,10 @@ class _PerSecond:
 
     def __call__(self, time: float) -> float:
         return forcing_value(self.per_day, time) / DAY
+
+    def mean(self, start: float, end: float) -> float:
+        """The mean rate over [start, end] (s): exact for a table, as the forcings' (forcing_mean)."""
+        return forcing_mean(self.per_day, start, end) / DAY
 
 
 @dataclass
