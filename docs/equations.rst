@@ -346,7 +346,7 @@ Placement and gravitropism
 ==========================
 
 ``RootArchitecture._placement`` places every element at each call (unless the setting ``placement`` is off), by
-``openalea.metafspm.coupling.geometry.follow_parents``: PlantGL's turtle (``PglTurtle``) as RhizoDep's drawing used it,
+``openalea.metafspm.kernels.follow_parents``: PlantGL's turtle (``PglTurtle``) as RhizoDep's drawing used it,
 computed without PlantGL. ``openalea.archisimple.drawing.positions`` places a recorded root system with the same
 function. A frame is a heading :math:`\mathbf{H}` and an up :math:`\mathbf{U}`, its left
 :math:`\mathbf{L} = \mathbf{U} \times \mathbf{H}`. :math:`R(\mathbf{a}, \theta)` rotates by :math:`\theta` about the

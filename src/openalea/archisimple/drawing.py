@@ -14,7 +14,7 @@ default), and goes `length` forward.
 """
 import numpy as np
 
-from openalea.metafspm.coupling.geometry import follow_parents, roll_right
+from openalea.metafspm.kernels import follow_parents, roll_right
 
 LABEL_APEX = 2
 TYPE_NAMES = {1: "base", 2: "seminal support (RhizoDep's legacy)", 3: "seminal before emergence", 4: "adventitious support (legacy)",

@@ -49,7 +49,7 @@ import pandas as pd
 
 from openalea.metafspm.coupling.component import (NewComplexes, NewNodes, StructuralComponent, input_variable,
                                                    parameter, planting_variable, setting, state_variable)
-from openalea.metafspm.coupling.geometry import follow_parents, roll_right
+from openalea.metafspm.kernels import follow_parents, roll_right
 from openalea.metafspm.data_structure import random_streams
 from openalea.metafspm.data_structure.random_streams import child_keys, plant_keys
 from openalea.metafspm.data_structure.configs import PropsConfig, ScalesConfig
