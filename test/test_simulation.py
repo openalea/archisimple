@@ -59,3 +59,10 @@ def test_draw(default):
     ax = default.draw()
     assert ax.collections and ax.get_xlabel() == "x (m)"
     default.draw(color_by="radius")
+
+
+def test_the_run_configuration_is_the_scenes():
+    """compute= (metafspm's Compute) is the Scene's run configuration."""
+    from openalea.metafspm.compute import Compute
+    compute = Compute(threads=1, memory="keep")
+    assert simulate(days=0.25, compute=compute).scene.compute is compute

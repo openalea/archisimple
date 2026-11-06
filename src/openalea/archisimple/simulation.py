@@ -120,7 +120,7 @@ def _summary_row(scene) -> dict:
 
 
 def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600., every: float = 1.,
-             soil_temperature=None, offered_mass=None, outputs: str = None) -> Simulation:
+             soil_temperature=None, offered_mass=None, outputs: str = None, compute=None) -> Simulation:
     """Grow one plant's root system for *days* days, in steps of *time_step* seconds (an hour by default), from the
     component's default parameters changed by *parameters* ({name: value}, e.g. a set of
     openalea.archisimple.parameter_sets). The summary is recorded every *every* days (and at the start and the end).
@@ -134,7 +134,8 @@ def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600
 
     *outputs*: a folder for the run's files (metafspm's SceneRecorder): run.json, scenario.json, summary.csv (the
     summary), Plant/RootArchitectureOnly/summaries.csv (every variable summed over the plant, every step) and a
-    frame of the root system every day (frames/, for ParaView or another platform)."""
+    frame of the root system every day (frames/, for ParaView or another platform).
+    *compute*: the Scene's run configuration (metafspm's Compute: its threads, its memory trim; None: Compute())."""
     forcings = {}
     if soil_temperature is not None:
         forcings["soil_temperature"] = as_forcing(soil_temperature, time_unit=DAY)
@@ -144,6 +145,6 @@ def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600
     steps_per_day = max(1, int(round(DAY / time_step)))
     recorder = SceneRecorder(outputs, summaries=outputs is not None, tables={"summary": _summary_row},
                              table_period=record_every, frame_period=steps_per_day if outputs is not None else None)
-    built = scene(dict(parameters or {}), time_step=time_step, forcings=forcings, recorder=recorder)
+    built = scene(dict(parameters or {}), time_step=time_step, forcings=forcings, recorder=recorder, compute=compute)
     built.simulate(int(round(days * DAY / time_step)))
     return Simulation(scene=built, summary=recorder.table("summary"), parameters=dict(parameters or {}))

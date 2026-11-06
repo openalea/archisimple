@@ -62,7 +62,7 @@ def plant_model(component=RootArchitecture):
 def scene(parameters=None, time_step=3600, component=RootArchitecture, spacing=0.1, **options):
     """A Scene of *component*: one plant, or one per element of *parameters* when it is a list (a population in one
     MPG, each plant its own scenario), *spacing* m apart along x. *options*: the Scene's (forcings=, recorder=,
-    events=, stop_when=)."""
+    events=, stop_when=, compute=)."""
     plants = parameters if isinstance(parameters, list) else [parameters]
     table = planting([Planting(x=spacing * i) for i in range(len(plants))], plant_model(component),
                      plant_scenarios=[dict(p or {}) for p in plants], xrange=max(1., spacing * len(plants)), yrange=1.)
