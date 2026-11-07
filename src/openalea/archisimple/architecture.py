@@ -699,10 +699,10 @@ class RootArchitecture(StructuralComponent):
                 vid = g.add_element(label, complex=g.add_organ(plant, "RootInternode", kind="Root"), parent=bearer,
                                     **e["values"])
             vids[index] = vid
-        for index, e in enumerate(elements):
-            g.property("axis_apex_id")[vids[index]] = vids[e["axis_apex"]]
-        g.property("total_living_struct_mass")[plant] = float(sum(e["values"]["living_struct_mass"]
-                                                                  for e in elements))
+        g.set_values("axis_apex_id", [vids[index] for index in range(len(elements))],
+                     [vids[e["axis_apex"]] for e in elements])
+        g.set_values("total_living_struct_mass", [plant], [float(sum(e["values"]["living_struct_mass"]
+                                                                     for e in elements))])
 
     @staticmethod
     def _anchor(g, plant, selector) -> tuple:
@@ -722,8 +722,9 @@ class RootArchitecture(StructuralComponent):
         """The RootApex nodes (bool per node), read from the MPG's labels once per topology."""
         def build():
             ds = self.data_structure
-            label, apex = ds.structure.property("label"), ds.structure.labels.SubOrgan.RootApex
-            return np.array([label.get(int(v)) == apex for v in ds.entity_ids("node")], dtype=bool)
+            labels, has_label = ds.structure.column("label")
+            ids = np.asarray(ds.entity_ids("node"), dtype=np.int64)
+            return has_label[ids] & (labels[ids] == ds.structure.labels.SubOrgan.RootApex)
         return self.cached("apex", build)
 
     def _index_of(self, node_ids) -> np.ndarray:
