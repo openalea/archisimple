@@ -22,6 +22,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from openalea.metafspm.coupling.durations import positive_duration
 from openalea.metafspm.coupling.forcings import as_forcing, forcing_mean, forcing_value
 from openalea.metafspm.scene.recorder import SceneRecorder
 from openalea.metafspm.scene.scenarios import parameter_table
@@ -123,11 +124,12 @@ def _summary_row(scene) -> dict:
                 structural_mass=float(np.asarray(ds.get("total_living_struct_mass"))[0]))
 
 
-def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600., every: float = 1.,
+def simulate(parameters: dict = None, days: float = 10., time_step="1 h", every="1 d",
              soil_temperature=None, offered_mass=None, outputs: str = None, compute=None) -> Simulation:
-    """Grow one plant's root system for *days* days, in steps of *time_step* seconds (an hour by default), from the
-    component's default parameters changed by *parameters* ({name: value}, e.g. a set of
-    openalea.archisimple.parameter_sets). The summary is recorded every *every* days (and at the start and the end).
+    """Grow one plant's root system for *days* days, in steps of *time_step* (a duration, "1 h" by default; or s),
+    from the component's default parameters changed by *parameters* ({name: value}, e.g. a set of
+    openalea.archisimple.parameter_sets). The summary is recorded every *every* (a duration, "1 d" by default: a
+    whole number of steps; and at the start and the end).
     Keep *time_step* to an hour or less: once laterals emerge, longer steps give more growth (10 days of the defaults:
     2.9 m of roots at 15 min, 3.4 m at 1 h, 8.9 m at 1 day).
 
@@ -146,10 +148,9 @@ def simulate(parameters: dict = None, days: float = 10., time_step: float = 3600
         forcings["soil_temperature"] = as_forcing(soil_temperature, time_unit=DAY)
     if offered_mass is not None:
         forcings["struct_mass_input"] = _PerSecond(offered_mass)
-    record_every = max(1, int(round(every * DAY / time_step)))
-    steps_per_day = max(1, int(round(DAY / time_step)))
+    time_step = positive_duration(time_step, "time_step")
     recorder = SceneRecorder(outputs, summaries=outputs is not None, tables={"summary": _summary_row},
-                             table_period=record_every, frame_period=steps_per_day if outputs is not None else None)
+                             table_period=every, frame_period="1 d" if outputs is not None else None)
     built = scene(dict(parameters or {}), time_step=time_step, forcings=forcings, recorder=recorder, compute=compute)
     built.simulate(int(round(days * DAY / time_step)))
     return Simulation(scene=built, summary=recorder.table("summary"), parameters=dict(parameters or {}))

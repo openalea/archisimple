@@ -6,7 +6,7 @@ GroIMP, VirtualPlantLab) and ParaView read.
 
 The scene is ArchiSimple's (openalea.archisimple.run.scene, hourly steps). Its recorder (metafspm's SceneRecorder,
 its summaries switched off), given a frame_period, writes
-the whole scene every 24 steps: every root element at every scale with its variables (declared units, kinds, standard
+the whole scene every day: every root element at every scale with its variables (declared units, kinds, standard
 names), and the elements' cylinders as a mesh. The sequence is then checked with encoding3d's validator.
 
 A second, filtered export shows logging: only the Plant and SubOrgan scales and the variables needed to draw and
@@ -33,7 +33,7 @@ LOG = dict(scales=["Plant", "SubOrgan"], variables=["length", "radius", "root_or
 def export(days: int = 10, outputs: str = OUTPUTS, frame_options: dict = None) -> str:
     """Grow one plant for *days* days and write a frame per day (filtered by *frame_options*, e.g. LOG); the
     sequence's index path."""
-    recorder = SceneRecorder(outputs, summaries=False, frame_period=STEPS_PER_DAY,    # the scene's frames only
+    recorder = SceneRecorder(outputs, summaries=False, frame_period="1 d",    # the scene's frames only
                              frame_options=frame_options)
     built = scene({}, time_step=3600., recorder=recorder)
     built.simulate(days * STEPS_PER_DAY)
