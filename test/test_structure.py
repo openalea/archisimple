@@ -20,8 +20,8 @@ def test_grouping(seedling):
     ds, p = seedling
     g = ds.structure
     s = g.scales
-    axes = [v for v in g.vertices(scale=s.Axis) if not g.property("isanchor").get(v)]
-    organs = [v for v in g.vertices(scale=s.Organ) if not g.property("isanchor").get(v)]
+    axes = [v for v in g.vertices(scale=s.Axis) if not g.view("isanchor").get(v)]
+    organs = [v for v in g.vertices(scale=s.Organ) if not g.view("isanchor").get(v)]
     n_roots = 1 + (p["n_seminal_roots"] - 1) + p["n_adventitious_roots"]
     assert len(axes) == len(organs) == n_roots
     for axis in axes:
