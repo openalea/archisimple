@@ -52,7 +52,7 @@ from openalea.metafspm.coupling.component import (NewComplexes, NewNodes, Struct
 from openalea.metafspm.kernels import follow_parents, roll_right
 from openalea.metafspm.data_structure import random_streams
 from openalea.metafspm.data_structure.random_streams import child_keys, plant_keys
-from openalea.metafspm.data_structure.configs import PropsConfig, ScalesConfig
+from openalea.metafspm.data_structure.configs import ScalesConfig
 from openalea.metafspm.solve.decorator import actual, postsegmentation, potential, segmentation
 
 SubOrgan = ScalesConfig.SubOrgan
@@ -547,16 +547,6 @@ class RootArchitecture(StructuralComponent):
     ELEMENT_PARAMETERS = ()
 
     @classmethod
-    def plant_parameters(cls, parameters) -> dict:
-        """The class's defaults (parameters and settings) overridden by *parameters*, the plant's scenario."""
-        values = {}
-        for f in fields(cls):
-            kind = f.metadata.get("variable_type")
-            if kind in ("parameter", "setting") or f.name == "volume":
-                values[f.name] = parameters.get(f.name, f.default)
-        return values
-
-    @classmethod
     def seedling(cls, parameters) -> list:
         """
         The initial elements (RhizoDep's RootGrowthModel.initiate_mtg, then its initiate_heterogeneous_variables and
@@ -704,35 +694,23 @@ class RootArchitecture(StructuralComponent):
     def initiate_plant(cls, g, plant, parameters):
         """RhizoDep's seedling under *plant* (the class docstring's structure), its values on the MPG; with a
         root_anchor, its base segment and the roots it bears hang on that vertex of another initiator's structure."""
-        parameters = cls.plant_parameters(parameters)
+        # its parameters and settings (metafspm's plant_parameters: within their bounds), and its collar's volume
+        parameters = dict(cls.plant_parameters(parameters), volume=parameters.get("volume", cls.volume))
         elements = cls.seedling(parameters)
-        scales, labels = g.scales, g.labels
         anchor, anchor_edge = cls._anchor(g, plant, parameters["root_anchor"])
         vids = {}
-
-        def new_organ():
-            complex_ = plant
-            for scale, label in ((scales.Axis, labels.Axis.Root), (scales.GrowthUnit, labels.GrowthUnit.Root),
-                                 (scales.Phytomer, labels.Phytomer.Root), (scales.Organ, labels.Organ.RootInternode)):
-                complex_ = g.add_component(complex_, **PropsConfig(scale=scale, edge_type='/', label=label))
-            return complex_
-
         for index, e in enumerate(elements):
-            label = labels.SubOrgan.RootApex if e["apex"] else labels.SubOrgan.RootSegment
-            if e["parent"] is None and anchor is None:
-                vid = g.add_component(new_organ(), **PropsConfig(scale=scales.SubOrgan, edge_type='/', label=label))
-            elif e["parent"] is None:
-                vid = g.add_component_with_topo(new_organ(), anchor, **PropsConfig(scale=scales.SubOrgan,
-                                                                                   edge_type=anchor_edge, label=label))
+            label = "RootApex" if e["apex"] else "RootSegment"
+            if e["parent"] is None:
+                vid = g.add_element(label, complex=g.add_organ(plant, "RootInternode", kind="Root"), parent=anchor,
+                                    edge=anchor_edge, **e["values"])
             elif e["edge"] == "<":
-                vid = g.add_child(vids[e["parent"]], **PropsConfig(scale=scales.SubOrgan, edge_type='<', label=label))
+                vid = g.add_element(label, parent=vids[e["parent"]], **e["values"])
             else:
                 bearer = anchor if anchor is not None and e["parent"] == 0 else vids[e["parent"]]
-                vid = g.add_component_with_topo(new_organ(), bearer,
-                                                **PropsConfig(scale=scales.SubOrgan, edge_type='+', label=label))
+                vid = g.add_element(label, complex=g.add_organ(plant, "RootInternode", kind="Root"), parent=bearer,
+                                    **e["values"])
             vids[index] = vid
-            for name, value in e["values"].items():
-                g.property(name)[vid] = value
         for index, e in enumerate(elements):
             g.property("axis_apex_id")[vids[index]] = vids[e["axis_apex"]]
         g.property("total_living_struct_mass")[plant] = float(sum(e["values"]["living_struct_mass"]

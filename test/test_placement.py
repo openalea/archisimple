@@ -74,20 +74,20 @@ def test_as_the_former_drawing(records, species, gravitropism):
 def test_the_state_is_the_drawing():
     """Three plants, each at its position, depth and rotation: every element's start and end (the step's) are
     positions' of its plant's record."""
-    plants = [Planting(0., 0., -0.02, 0.), Planting(0.1, 0.05, -0.03, 90.), Planting(0.2, -0.05, 0., 215.)]
+    plants = [Planting(0., 0., 0.02, 0.), Planting(0.1, 0.05, 0.03, 90.), Planting(0.2, -0.05, 0., 215.)]
     scenarios = [dict(WHEAT, random_choice=k + 1, gravitropism=0.06 * k) for k in range(3)]
     scene = Scene(planting(plants, plant_model(), plant_scenarios=scenarios), time_step=3600)
     for _ in range(120):
         scene.run()
     for k, plant in enumerate(plants):
         state = record(scene, plant=k)
-        drawn = positions(state, origin=(plant.x, plant.y, plant.z), gravitropism=0.06 * k, rotation=plant.rotation)
+        drawn = positions(state, origin=(plant.x, plant.y, -plant.depth), gravitropism=0.06 * k, rotation=plant.rotation)
         for vid in state.vertices:
             start, end = (np.array([state.props[name][vid] for name in names]) for names in (NAMES[:3], NAMES[3:]))
             np.testing.assert_allclose(start, drawn[vid][0], atol=1e-12)
             np.testing.assert_allclose(end, drawn[vid][1], atol=1e-12)
         base = [v for v in state.vertices if state.parent[v] is None][0]
-        assert [state.props[name][base] for name in NAMES[:3]] == pytest.approx([plant.x, plant.y, plant.z])
+        assert [state.props[name][base] for name in NAMES[:3]] == pytest.approx([plant.x, plant.y, -plant.depth])
 
 
 def test_triangles_and_no_placement():

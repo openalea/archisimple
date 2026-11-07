@@ -56,7 +56,7 @@ class ShootAndRoots(CompositeModel):
         self.growth()
 
 
-def anchored_scene(parameters=None, position=Planting(0.1, 0.05, -0.03, 30.)):
+def anchored_scene(parameters=None, position=Planting(0.1, 0.05, 0.03, 30.)):
     scenario = dict(WHEAT_ON_A_SHOOT, root_anchor={"label": "Seed"}, **(parameters or {}))
     return Scene(planting([position], ShootAndRoots, plant_scenarios=[scenario]), time_step=3600)
 
