@@ -20,40 +20,23 @@ CROWN_HEIGHT = 0.02             # m, the stand-in crown above the seed
 
 class StandInShoot(StructuralComponent):
     """A seed initiator and a shoot: the Seed SubOrgan (its Phytomer's, at the planting's position), then a phytomer
-    of two StemElements '<' on it (the crown, CROWN_HEIGHT above the seed), each placed (x1 ... z2)."""
+    of two StemElements '<' on it (the crown, CROWN_HEIGHT above the seed), placed topologically (metafspm's
+    MPG.add_element)."""
 
     @classmethod
     def initiate_plant(cls, g, plant, scenario):
-        s, L = g.scales, g.labels
-        unit = g.add_component(g.add_component(plant, **PropsConfig(scale=s.Axis, edge_type='/', label=L.Axis.Shoot)),
-                               **PropsConfig(scale=s.GrowthUnit, edge_type='/', label=L.GrowthUnit.Shoot))
-
-        def organ():
-            phytomer = g.add_component(unit, **PropsConfig(scale=s.Phytomer, edge_type='/', label=L.Phytomer.Shoot))
-            return g.add_component(phytomer, **PropsConfig(scale=s.Organ, edge_type='/', label=L.Organ.StemInternode))
-
-        x, y, z = (g.property(name)[plant] for name in ("x", "y", "z"))
-        seed = g.add_component(organ(), **PropsConfig(scale=s.SubOrgan, edge_type='/', label=L.SubOrgan.Seed))
-        crown = organ()
-        first = g.add_component_with_topo(crown, seed, **PropsConfig(scale=s.SubOrgan, edge_type='<',
-                                                                     label=L.SubOrgan.StemElement))
-        second = g.add_child(first, **PropsConfig(scale=s.SubOrgan, edge_type='<', label=L.SubOrgan.StemElement))
-        for vid, (bottom, top) in ((seed, (z, z)), (first, (z, z + CROWN_HEIGHT / 2.)),
-                                   (second, (z + CROWN_HEIGHT / 2., z + CROWN_HEIGHT))):
-            for name, value in (("x1", x), ("y1", y), ("z1", bottom), ("x2", x), ("y2", y), ("z2", top)):
-                g.property(name)[vid] = value
+        seed = g.add_element("Seed", complex=g.add_organ(plant, "StemInternode"), direction=(0., 0., 0.))
+        first = g.add_element("StemElement", complex=g.add_organ(g.complex_at_scale(seed, g.scales.GrowthUnit),
+                                                                 "StemInternode"),
+                              parent=seed, edge="<", direction=(0., 0., 1.), length=CROWN_HEIGHT / 2.)
+        g.add_element("StemElement", parent=first, direction=(0., 0., 1.), length=CROWN_HEIGHT / 2.)
 
 
 class ShootAndRoots(CompositeModel):
     """The plant model: the stand-in shoot, then ArchiSimple (anchored by its scenario's root_anchor)."""
     initiators = (StandInShoot, RootArchitecture)
 
-    def __init__(self, data_structure, time_step):
-        self.growth = RootArchitecture(data_structure=data_structure, time_step=time_step)
-        self.couple(self.growth)
-
-    def run(self):
-        self.growth()
+    parts = {"growth": RootArchitecture}
 
 
 def anchored_scene(parameters=None, position=Planting(0.1, 0.05, 0.03, 30.)):
@@ -125,7 +108,7 @@ def test_requested_nodal_axes_grow_on_their_site_s_bearer():
     assert np.all(np.asarray(view.get("type"))[index] == TYPE_ADVENTITIOUS_BEFORE_EMERGENCE)
     assert np.all(np.asarray(view.get("axis_type"))[index] == AXIS_NODAL)
     assert len(set(np.asarray(view.get("key"))[index].tolist())) == 3
-    np.testing.assert_allclose(np.asarray(view.get("z1"))[index], -0.03 + CROWN_HEIGHT / 2., atol=1e-15)
+    np.testing.assert_allclose(np.asarray(view.get("z1"))[index], -0.03 + CROWN_HEIGHT, atol=1e-15)    # its node
 
     # A second request: the difference only, the axes grown kept
     request(scene, phytomer, 5)
@@ -144,21 +127,17 @@ def test_requested_nodal_axes_grow_on_their_site_s_bearer():
     assert np.all(np.asarray(view.get("length"))[index] > 0.)
 
 
-def test_nodal_axes_start_at_their_site_s_position_when_the_rule_gives_it():
-    """site_x, site_y, site_z (the rule's: the site's node) place the roots grown on the site's bearer; NaN (the
-    default) leaves them at the bearer's end; the seminal roots, on the seed, stay at the seed."""
+def test_nodal_axes_start_at_their_site_s_node():
+    """The roots grown on a site's bearer start at the site's node (ds.position("Phytomer", at="end"): its last
+    element's end along its axis, the crown's top here); the seminal roots, on the seed, stay at the seed."""
     scene = anchored_scene()
     ds = scene.populations[0].data_structure
     g = ds.structure
     view = scene.populations[0].instance.growth.data_structure
     phytomer, bearer = crown_phytomer(g)
     site = ds.index_of([phytomer], location="Phytomer")
-    node = np.array([0.105, 0.045, -0.03 + 0.25 * CROWN_HEIGHT])
-    for name, value in zip(("site_x", "site_y", "site_z"), node):
-        values = np.array(ds.get(name))
-        assert np.isnan(values).all()                                   # by default: no position given
-        values[site] = value
-        ds.set(name, values)
+    node = ds.position("Phytomer", at="end")[site][0]
+    np.testing.assert_allclose(node, [0.1, 0.05, -0.03 + CROWN_HEIGHT], atol=1e-15)
     request(scene, phytomer, 2)
     scene.run()
     index = view.index_of(nodal_roots(g, bearer))
@@ -167,12 +146,6 @@ def test_nodal_axes_start_at_their_site_s_position_when_the_rule_gives_it():
     bases = np.flatnonzero(view.parents() < 0)
     seminal = [k for k in bases.tolist() if k not in set(np.asarray(index).tolist())]
     np.testing.assert_allclose(np.asarray(view.get("z1"))[seminal], -0.03, atol=1e-15)     # on the seed
-
-    values = np.array(ds.get("site_z"))
-    values[site] = np.nan                                               # none given: the bearer's end
-    ds.set("site_z", values)
-    scene.run()
-    np.testing.assert_allclose(np.asarray(view.get("z1"))[index], -0.03 + CROWN_HEIGHT / 2., atol=1e-15)
 
 
 def test_nodal_axes_draws_depend_on_their_lineage_only():

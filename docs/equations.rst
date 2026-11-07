@@ -128,12 +128,12 @@ delay: it emerges at the next potential growth, ``axis_type`` nodal. The scale o
 (``SITE``): a declaration's place is the class's, not a scenario's.
 
 **Placement.** A root borne by another model's element starts at that element's end (its ``x2``, ``y2``, ``z2``: one
-variable for every element, the other model placing its own), heading down in its plant's frame; the elasticity's
-reference radius is the plant's first base's (its collar). A root grown on a site starts at the site's position when
-the rule gives it (the inputs ``site_x``, ``site_y``, ``site_z`` per Phytomer, all finite; NaN by default: the
-bearer's end): the phytomer's node, where a shoot model draws the bearer elsewhere (Adel's turtle draws a hidden
-element on the top of the visible parts below it, while the node of a phytomer of the tillering zone is on the
-crown).
+variable for every element, the other model placing its own, topological: each element's base at its parent's end),
+heading down in its plant's frame; the elasticity's reference radius is the plant's first base's (its collar). A root
+grown on a site (roots asked for on it) starts at the site's node: the end of its phytomer's last element along its axis (metafspm's
+``ds.position("Phytomer", at="end")``, from the elements' topological ends, whatever the axes' inclination; a shoot
+model may draw the elements elsewhere, its display ends: Adel's turtle draws a hidden element on the top of the
+visible parts below it, while the node of a phytomer of the tillering zone is on the crown).
 
 
 Determinism: growth and life durations

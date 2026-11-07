@@ -47,15 +47,8 @@ def plant_model(component=RootArchitecture):
     """A plant model (a CompositeModel) of *component* (RootArchitecture or a subclass) alone, nothing to couple; its
     other inputs given by run()."""
     if component not in _MODELS:
-        def __init__(self, data_structure, time_step):
-            self.growth = component(data_structure=data_structure, time_step=time_step)
-            self.couple(self.growth)
-
-        def run(self):
-            self.growth()
-
         _MODELS[component] = type(f"{component.__name__}Only", (CompositeModel,), dict(
-            initiators=(component,), __init__=__init__, run=run, __doc__=plant_model.__doc__))
+            initiators=(component,), parts={"growth": component}, __doc__=plant_model.__doc__))
     return _MODELS[component]
 
 
