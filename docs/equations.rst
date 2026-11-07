@@ -118,8 +118,8 @@ each call it grows
 
    n_s = \lfloor R_s \rfloor - E_s
 
-new axes on each site with :math:`n_s \ge 1` and a bearer (``ds.bearer``: the site's first SubOrgan; a site without
-one keeps its request), then :math:`E_s \leftarrow E_s + n_s`: a request is never lost nor replaced, a lowered one
+new axes on each site with :math:`n_s \ge 1` and a bearer (``ds.bearer``: the element at the site's node, its last
+along its axis; a site without one keeps its request), then :math:`E_s \leftarrow E_s + n_s`: a request is never lost nor replaced, a lowered one
 grows nothing. Each new axis is an Axis, GrowthUnit, Phytomer and Organ of its plant (as the seedling's roots), its
 apex a nodal primordium ``'+'`` on the bearer, with the seedling's nodal roots' values: its radius
 :math:`|\mathcal{N}(\bar r, \text{CVDD}\,\bar r)|`, :math:`\bar r = \rho_\text{nod}\,D_\text{ini}/2`, its
@@ -130,7 +130,7 @@ delay: it emerges at the next potential growth, ``axis_type`` nodal. The scale o
 **Placement.** A root borne by another model's element starts at that element's end (its ``x2``, ``y2``, ``z2``: one
 variable for every element, the other model placing its own, topological: each element's base at its parent's end),
 heading down in its plant's frame; the elasticity's reference radius is the plant's first base's (its collar). A root
-grown on a site (roots asked for on it) starts at the site's node: the end of its phytomer's last element along its axis (metafspm's
+grown on a site starts on its bearer's end, the site's node: the end of its phytomer's last element along its axis (metafspm's
 ``ds.position("Phytomer", at="end")``, from the elements' topological ends, whatever the axes' inclination; a shoot
 model may draw the elements elsewhere, its display ends: Adel's turtle draws a hidden element on the top of the
 visible parts below it, while the node of a phytomer of the tillering zone is on the crown).

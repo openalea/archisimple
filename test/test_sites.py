@@ -49,9 +49,10 @@ def suborgans(g, label):
 
 
 def crown_phytomer(g):
-    """The stand-in shoot's phytomer bearing the stem elements, and its bearer (its first stem element)."""
-    first = min(suborgans(g, "StemElement"))
-    return g.complex_at_scale(first, g.scales.Phytomer), first
+    """The stand-in shoot's phytomer bearing the stem elements, and its bearer (its last stem element along its axis:
+    the element at its node, the crown's top)."""
+    last = max(suborgans(g, "StemElement"))
+    return g.complex_at_scale(last, g.scales.Phytomer), last
 
 
 def nodal_roots(g, bearer):
@@ -129,7 +130,8 @@ def test_requested_nodal_axes_grow_on_their_site_s_bearer():
 
 def test_nodal_axes_start_at_their_site_s_node():
     """The roots grown on a site's bearer start at the site's node (ds.position("Phytomer", at="end"): its last
-    element's end along its axis, the crown's top here); the seminal roots, on the seed, stay at the seed."""
+    element's end along its axis, the crown's top here), their bearer's end: the plant's elements connected
+    (ds.check_connectivity); the seminal roots, on the seed, stay at the seed."""
     scene = anchored_scene()
     ds = scene.populations[0].data_structure
     g = ds.structure
@@ -146,6 +148,7 @@ def test_nodal_axes_start_at_their_site_s_node():
     bases = np.flatnonzero(view.parents() < 0)
     seminal = [k for k in bases.tolist() if k not in set(np.asarray(index).tolist())]
     np.testing.assert_allclose(np.asarray(view.get("z1"))[seminal], -0.03, atol=1e-15)     # on the seed
+    assert ds.check_connectivity(tolerance=1e-15).empty
 
 
 def test_nodal_axes_draws_depend_on_their_lineage_only():

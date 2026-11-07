@@ -25,8 +25,8 @@ The plant's structure, in the MPG:
 On a plant another model builds too (a shoot model's seed, crown and phytomers), the component sees its roots only
 (`entities`, metafspm's EntityView); with the plant's `root_anchor` (a selector of MPG.find_anchor, e.g.
 {"label": "Seed"}) the base segment and the seedling's roots hang '+' on that vertex; and the nodal roots a rule
-component asks for on the phytomers (`nodal_axes_requested`, cumulative) grow '+' on each phytomer's bearer (its
-first SubOrgan), their number kept (`nodal_axes_emerged`): sites.
+component asks for on the phytomers (`nodal_axes_requested`, cumulative) grow '+' on each phytomer's bearer (the
+element at its node, its internode's top), their number kept (`nodal_axes_emerged`): sites.
 
 A lateral root is an Organ of its bearer's Axis, its first SubOrgan branched (+) on its bearer's segment. Every
 element is a SubOrgan (a RootSegment, or a RootApex for an axis' tip), carrying the variables below; elements are
@@ -277,8 +277,8 @@ class RootArchitecture(StructuralComponent):
     # --- Sites: new root axes another model asks for on its entities (_nodal_axes_emerged) ---
     nodal_axes_requested: float = input_variable(unit="adim", description="The cumulative number of new root axes "
                                                                           "(nodal roots) asked for on each entity of "
-                                                                          "the site location, borne by its bearer (its "
-                                                                          "first SubOrgan, ds.bearer)",
+                                                                          "the site location, borne by its bearer (the "
+                                                                          "element at its node, ds.bearer)",
                                                  value_comment="0 by default: no site; written by a rule component of "
                                                                "the plant model (e.g. N nodal roots per emerged leaf "
                                                                "on its axis' first phytomer); only its increases count",
@@ -1396,7 +1396,7 @@ class RootArchitecture(StructuralComponent):
     # A model of the plant (a rule component) writes nodal_axes_requested, the cumulative number of root axes it asks
     # for on each entity of the site location (a Phytomer). ArchiSimple grows the difference with those it has grown
     # (nodal_axes_emerged): each a new Axis / GrowthUnit / Phytomer / Organ chain, as its seminal roots have, its apex
-    # a nodal primordium '+' on the site's bearer (its first SubOrgan: another model's element), emerging at the next
+    # a nodal primordium '+' on the site's bearer (its node's element: another model's), emerging at the next
     # potential growth. The draws are keyed by lineage: the site's key (its plant's, and its rank among its plant's
     # site entities), then the axis' rank on its site; no request is lost or replaced, none drawn twice.
 
@@ -1412,7 +1412,7 @@ class RootArchitecture(StructuralComponent):
     def _nodal_axes_emerged(self, nodal_axes_requested, nodal_axes_emerged) -> dict:
         """
         The root axes asked for on the site entities and not grown yet (the whole part of nodal_axes_requested minus
-        nodal_axes_emerged), each a nodal primordium '+' on its site's bearer (ds.bearer: its first SubOrgan), with the
+        nodal_axes_emerged), each a nodal primordium '+' on its site's bearer (ds.bearer: its node's element), with the
         seedling's nodal roots' values: its radius D_ini / 2 · D_adv_to_D_ini_ratio (drawn, CVDD), its azimuth and
         insertion angle drawn, its durations a main root's (main_roots_growth_extender), no emergence delay. A site
         without a SubOrgan yet keeps its request for a later step.
@@ -1518,10 +1518,9 @@ class RootArchitecture(StructuralComponent):
         turtle): from its plant's position (minus its sowing depth), heading down, rolled by its rotation, each element
         from its parent's end turns by its azimuth (a root leaving the base), its angle_down and its angle_roll, bends
         towards the vertical by its elasticity (gravitropism times its original radius over its plant base's), and
-        goes its length forward. A root borne by another model's element (a seed, a stem element) starts at that
-        element's end (its x2, y2, z2: the other model's placement, topological), heading down as a base; a root borne
-        by a site's bearer at the site's node (metafspm's ds.position(SITE, at="end"): the end of the phytomer's last
-        element along its axis, its internode's top). Skipped without placement (a setting)."""
+        goes its length forward. A root borne by another model's element (a seed, a site's bearer: the element at
+        its phytomer's node) starts at that element's end (its x2, y2, z2: the other model's placement, topological;
+        a nodal root at its node), heading down as a base. Skipped without placement (a setting)."""
         if not self.placement:
             return None
         ds = self.data_structure
@@ -1563,22 +1562,8 @@ class RootArchitecture(StructuralComponent):
 
     def _bearer_ends(self, bearers) -> np.ndarray:
         """The end (x2, y2, z2) of each of *bearers*, elements of another model sharing the plant, its placement (one
-        variable for every element: the shoot model's x2 is ArchiSimple's), as an (n, 3) array; for the bearer of a
-        site (its Phytomer's first SubOrgan, ds.bearer) on which roots were asked for (nodal_axes_requested), the
-        site's node instead (ds.position(SITE, at="end"), from the elements' topological ends: whatever the shoot's
-        axes' inclination; a seed's seminal roots stay at the seed)."""
-        ds = self.data_structure
-        base = ds.base                               # the entity view's DataStructure: its values outside the view
+        variable for every element: the shoot model's x2 is ArchiSimple's), as an (n, 3) array: a seed's for its
+        seminal roots, a site's node for its nodal roots (its bearer's end, ds.bearer)."""
+        base = self.data_structure.base              # the entity view's DataStructure: its values outside the view
         index = np.atleast_1d(base.index_of(bearers))
-        ends = np.column_stack([np.asarray(base.get(name), dtype=float)[index] for name in ("x2", "y2", "z2")])
-        site = np.asarray(base.owner(self.SITE), dtype=np.int64)[index]
-        known = site >= 0
-        site_ids = np.asarray(base.entity_ids(self.SITE), dtype=np.int64)[site[known]]
-        own_bearer = np.zeros(index.size, dtype=bool)
-        own_bearer[known] = np.asarray(base.bearer(self.SITE, site_ids), dtype=np.int64) == np.asarray(bearers)[known]
-        positions = base.position(self.SITE, at="end")
-        asked = np.asarray(base.get("nodal_axes_requested"), dtype=float) > 0      # a site, roots asked for on it
-        given = np.zeros(index.size, dtype=bool)
-        given[own_bearer] = np.isfinite(positions[site[own_bearer]]).all(axis=1) & asked[site[own_bearer]]
-        ends[given] = positions[site[given]]
-        return ends
+        return np.column_stack([np.asarray(base.get(name), dtype=float)[index] for name in ("x2", "y2", "z2")])
