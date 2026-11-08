@@ -1476,25 +1476,15 @@ class RootArchitecture(StructuralComponent):
 
     @postsegmentation
     def _distance_from_tip(self, length, type, distance_from_tip) -> dict:
-        """Distance from the tip and the axis' apex (its node id), along the successors from the tips (a fold up the
-        tree); the former distance kept."""
-        apex = self._apex()
-        stop = apex | (type == TYPE_NODULE)
-        node_ids = np.asarray(self.data_structure.entity_ids("node"), dtype=float)
-        columns = np.column_stack([np.array(length, dtype=float), node_ids])
-
-        def update(level, out):
-            nodes = level.nodes
-            successors = level.children(np.ones(out.shape[0]), op="sum", edge="<")
-            son_distance = level.children(out[:, 0], op="sum", edge="<")
-            son_apex = level.children(out[:, 1], op="sum", edge="<")
-            tip = stop[nodes] | (successors == 0)
-            rows = np.empty((nodes.size, 2))
-            rows[:, 0] = np.where(tip, length[nodes], son_distance + length[nodes])
-            rows[:, 1] = np.where(tip, node_ids[nodes], son_apex)
-            return rows
-
-        folded = self.data_structure.fold(update, columns, direction="up")
+        """Distance from the tip and the axis' apex (its node id), along the successors from the tips: a reverse scan
+        of the lengths along the axes ('<' chains), cut at the apices and nodules (rhizodep's distance from tip:
+        the successor's distance plus the element's length, in its order); the former distance kept."""
+        ds = self.data_structure
+        stop = self._apex() | (type == TYPE_NODULE)
+        node_ids = np.asarray(ds.entity_ids("node"), dtype=float)
+        after = ds.chain_scan(np.ones(stop.size), reverse=True, exclusive=True, cut=stop)    # 0 at each tip
+        tip_ids = np.where(after == 0., node_ids, 0.)
+        folded = ds.chain_scan(np.column_stack([np.array(length, dtype=float), tip_ids]), reverse=True, cut=stop)
         return {"distance_from_tip": folded[:, 0], "axis_apex_id": folded[:, 1].astype(np.int64),
                 "former_distance_from_tip": np.array(distance_from_tip)}
 
