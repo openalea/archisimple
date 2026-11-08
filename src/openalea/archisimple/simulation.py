@@ -141,8 +141,8 @@ def simulate(parameters: dict = None, days: float = 10., time_step="1 h", every=
     *outputs*: a folder for the run's files (metafspm's SceneRecorder): run.json, scenario.json, summary.csv (the
     summary), Plant/RootArchitectureOnly/summaries.csv (every variable summed over the plant, every step) and a
     frame of the root system every day (frames/, for ParaView or another platform).
-    *compute*: the Scene's run configuration (metafspm's Compute: its threads, its process pool and sparse solver,
-    its memory trim; None: Compute())."""
+    *compute*: the Scene's run configuration (metafspm's Compute: its threads, those of a reduction's
+    kinds included, its sparse solver, its memory trim; None: Compute())."""
     forcings = {}
     if soil_temperature is not None:
         forcings["soil_temperature"] = as_forcing(soil_temperature, time_unit=DAY)
