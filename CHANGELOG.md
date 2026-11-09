@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `run.scene` and `run.run`: the default time step is the duration `"1 h"` (a number is still seconds); developer
+  tutorial 1 plants with metafspm's `stand` and `Planting()` (its own `side_by_side` gone) and gives the Scenes
+  `time_step="1 h"` (re-run).
 - metafspm fix-B (a packed run's frames folder removed once its archive is checked): `simulate(outputs=)` packs the
   frames into `frames.fspm.zip` when the run finishes (`SceneRecorder(pack_at_finish=True)`: the archive checked,
   then `frames/` removed); `example/exchange/export_frames.py` packs both of its exports and validates the archives,

@@ -52,7 +52,7 @@ def plant_model(component=RootArchitecture):
     return _MODELS[component]
 
 
-def scene(parameters=None, time_step=3600, component=RootArchitecture, spacing=0.1, **options):
+def scene(parameters=None, time_step="1 h", component=RootArchitecture, spacing=0.1, **options):
     """A Scene of *component*: one plant, or one per element of *parameters* when it is a list (a population in one
     MPG, each plant its own scenario), *spacing* m apart along x. *options*: the Scene's (forcings=, recorder=,
     events=, stop_when=, compute=)."""
@@ -101,7 +101,7 @@ def records(scene, parameters, decode=None):
     return record(scene, decode=decode)
 
 
-def run(parameters=None, n_steps=24, time_step=3600, record_every=1, record_states=True, component=RootArchitecture,
+def run(parameters=None, n_steps=24, time_step="1 h", record_every=1, record_states=True, component=RootArchitecture,
         given=None, setup=None, decode=None) -> Run:
     """*n_steps* steps of *component*; the records every *record_every* steps (and the last). *given*: its inputs, as
     the Scene's forcings ({name: a number, a function of the time (s), or of the time and the entity ids}), written
