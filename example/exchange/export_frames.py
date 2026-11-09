@@ -2,22 +2,24 @@
 Exporting a growing root system as encoding3d files: one frame per day, the format the other FSPM platforms (CPlantBox,
 GroIMP, VirtualPlantLab) and ParaView read.
 
-    python export_frames.py [--days D]          frames in ./outputs/frames: frame_<step>.glb and scene.fspm.json
+    python export_frames.py [--days D]          frames in ./outputs/frames.fspm.zip: frame_<step>.glb, scene.fspm.json
 
 The scene is ArchiSimple's (openalea.archisimple.run.scene, hourly steps). Its recorder (metafspm's SceneRecorder,
 its summaries switched off), given a frame_period, writes
 the whole scene every day: every root element at every scale with its variables (declared units, kinds, standard
-names), and the elements' cylinders as a mesh. The sequence is then checked with encoding3d's validator.
+names), and the elements' cylinders as a mesh. At the end the frames folder is packed into frames.fspm.zip (the
+archive checked, then the folder removed), and the sequence is checked with encoding3d's validator.
 
 A second, filtered export shows logging: only the Plant and SubOrgan scales and the variables needed to draw and
-measure the roots, in ./outputs/log/frames (outputs only: such frames are not reimported).
+measure the roots, in ./outputs/log/frames.fspm.zip (outputs only: such frames are not reimported).
 
-Open outputs/frames/scene.fspm.json in ParaView with encoding3d's reader plugin (encoding3d/paraview/plugin_encoding3d.py) to
+Open outputs/frames.fspm.zip in ParaView with encoding3d's reader plugin (encoding3d/paraview/plugin_encoding3d.py) to
 play the days; import_frames.py reads the files back.
 """
 import argparse
 import os
 
+from openalea.encoding3d import read_index
 from openalea.encoding3d.validate import validate_sequence
 from openalea.metafspm.scene.recorder import SceneRecorder
 
@@ -32,12 +34,12 @@ LOG = dict(scales=["Plant", "SubOrgan"], variables=["length", "radius", "root_or
 
 def export(days: int = 10, outputs: str = OUTPUTS, frame_options: dict = None) -> str:
     """Grow one plant for *days* days and write a frame per day (filtered by *frame_options*, e.g. LOG); the
-    sequence's index path."""
+    sequence's archive (the frames packed at the end)."""
     recorder = SceneRecorder(outputs, summaries=False, frame_period="1 d",    # the scene's frames only
-                             frame_options=frame_options)
+                             frame_options=frame_options, pack_at_finish=True)
     built = scene({}, time_step=3600., recorder=recorder)
     built.simulate(days * STEPS_PER_DAY)
-    return os.path.join(outputs, "frames", "scene.fspm.json")
+    return os.path.join(outputs, "frames.fspm.zip")
 
 
 def main():
@@ -46,18 +48,18 @@ def main():
     days = parser.parse_args().days
     index = export(days)
     report = validate_sequence(index)
-    frames = sorted(name for name in os.listdir(os.path.dirname(index)) if name.endswith(".glb"))
-    print(f"{len(frames)} frames ({folder_size(os.path.dirname(index)):.1f} MB) and their index: {index}")
+    frames = read_index(index)["frames"]
+    print(f"{len(frames)} frames, their parts and their index packed ({archive_size(index):.1f} MB): {index}")
     print(f"encoding3d validator: {len(report.errors)} error(s), {len(report.warnings)} warning(s)")
     log = export(days, os.path.join(OUTPUTS, "log"), frame_options=LOG)
     report = validate_sequence(log)
-    print(f"logged (scales {LOG['scales']}, {len(LOG['variables'])} variables): {folder_size(os.path.dirname(log)):.1f} MB, "
+    print(f"logged (scales {LOG['scales']}, {len(LOG['variables'])} variables): {archive_size(log):.1f} MB, "
           f"{len(report.errors)} error(s)")
 
 
-def folder_size(folder: str) -> float:
-    """The size of the .glb files in *folder* (MB)."""
-    return sum(os.path.getsize(os.path.join(folder, name)) for name in os.listdir(folder) if name.endswith(".glb")) / 1e6
+def archive_size(path: str) -> float:
+    """The size of the archive *path* (MB)."""
+    return os.path.getsize(path) / 1e6
 
 
 if __name__ == "__main__":

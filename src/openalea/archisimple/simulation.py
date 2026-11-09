@@ -12,7 +12,8 @@ ArchiSimple for users: a root system grown in a few lines, its results as tables
     simulate({"EL": 8e-4}, days=10)             another elongation rate
     simulate(days=10, soil_temperature=series)  a measured soil temperature (°C), by day
     simulate(days=10, outputs="outputs")        the run's files too: run.json, scenario.json, summary.csv, the
-                                                plant's summaries (Plant/), its frames (encoding3d, every day)
+                                                plant's summaries (Plant/), its frames (encoding3d, every day,
+                                                packed into frames.fspm.zip)
 
 Every quantity is in the model's units: m, g, s; the summary's time in days. The scene runs with metafspm's
 forcings (the given inputs) and SceneRecorder (the summary, and the files with *outputs*).
@@ -140,7 +141,8 @@ def simulate(parameters: dict = None, days: float = 10., time_step="1 h", every=
 
     *outputs*: a folder for the run's files (metafspm's SceneRecorder): run.json, scenario.json, summary.csv (the
     summary), Plant/RootArchitectureOnly/summaries.csv (every variable summed over the plant, every step) and a
-    frame of the root system every day (frames/, for ParaView or another platform).
+    frame of the root system every day (frames.fspm.zip, for ParaView or another platform: the frames folder packed at
+    the end, the archive checked, then the folder removed).
     *compute*: the Scene's run configuration (metafspm's Compute: its threads, those of a reduction's
     kinds included, its sparse solver, its memory trim; None: Compute())."""
     forcings = {}
@@ -150,7 +152,8 @@ def simulate(parameters: dict = None, days: float = 10., time_step="1 h", every=
         forcings["struct_mass_input"] = _PerSecond(offered_mass)
     time_step = positive_duration(time_step, "time_step")
     recorder = SceneRecorder(outputs, summaries=outputs is not None, tables={"summary": _summary_row},
-                             table_period=every, frame_period="1 d" if outputs is not None else None)
+                             table_period=every, frame_period="1 d" if outputs is not None else None,
+                             pack_at_finish=outputs is not None)
     built = scene(dict(parameters or {}), time_step=time_step, forcings=forcings, recorder=recorder, compute=compute)
     built.simulate(int(round(days * DAY / time_step)))
     return Simulation(scene=built, summary=recorder.table("summary"), parameters=dict(parameters or {}))
