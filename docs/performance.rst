@@ -13,9 +13,11 @@ Where the time goes
 ===================
 
 A call runs every step on all the elements of a population at once (:doc:`equations`): array operations in the
-potential and actual stages, folds up the tree for the pipe model and the distances from the tip, one batch of new
-elements created in the multiscale plant graph by segmentation (``NewNodes``), and the placement (metafspm's
-``follow_parents``, a compiled loop over the elements in pre-order).
+potential and actual stages, a fold up the tree for the pipe model, a reverse scan along the axes for the distances
+from the tip (metafspm's ``chain_scan``, cut at the apices and nodules; since archisimple 38698fc, 8 November 2026,
+before which it was a fold up the tree too), one batch of new elements created in the multiscale plant graph by
+segmentation (``NewNodes``), and the placement (``follow_parents``, a compiled loop over the elements in pre-order,
+and ``roll_right``, both from ``openalea.metafspm.kernels`` since archisimple c2508a7, 6 November 2026).
 
 - **The placement**: 40 ms per step for 15,000 elements (8 plants, 10 days, the machine loaded), half of the
   postsegmentation stage (measured on archisimple 1beb380, 25 October 2026). Every element is placed again at each

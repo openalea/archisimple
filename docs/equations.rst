@@ -334,9 +334,12 @@ fewer than two children and a uniform draw is below ``nodule_formation_probabili
 After growth
 ============
 
-**Distance from the tip** (``RootArchitecture._distance_from_tip``), along the successors from the tips (a fold up the
-tree): an apex's, a nodule's or a segment's without successor is its length; another segment's its successor's plus
-its length. Each element's ``axis_apex_id`` is its axis' apex.
+**Distance from the tip** (``RootArchitecture._distance_from_tip``), along the successors from the tips: an apex's, a
+nodule's or a segment's without successor is its length; another segment's its successor's plus its length. It is
+computed as a reverse cumulative sum of the lengths along each axis (the ``<`` chains, ``ds.chain_scan(...,
+reverse=True, cut=...)``), the chains cut after each apex and each nodule, so that the sum restarts there; the terms
+are added in the same order as the former fold up the tree, so the values are the same bits. Each element's
+``axis_apex_id`` is its axis' apex: the node id of the tip its scan starts from, carried by the same scan.
 
 **Living mass** (``RootArchitecture._living_struct_mass``): the structural mass, 0 for a dead or just-dead element;
 the plant's total its sum (``total_living_struct_mass``).
