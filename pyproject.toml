@@ -18,7 +18,7 @@ include-package-data = false # force explicit declaration of data (disable autom
 [project]
 name = "openalea.archisimple"
 authors = [
-  { name = "Tristan Gérault", email = "tristan.gerault@inrae.fr" },
+  { name = "Tristan Gérault", email = "tristan.gerault@uclouvain.be" },
   { name = "Christophe Pradal", email = "christophe.pradal@cirad.fr" }
 ]
 description = "ArchiSimple, a parsimonious root system architecture model (Pagès et al., 2014), as a metafspm StructuralComponent for OpenAlea"
