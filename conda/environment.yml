@@ -1,21 +1,17 @@
 name: archisimple
 channels:
   - openalea3
+  - openalea3/label/rc
+  - openalea3/label/dev
   - conda-forge
 dependencies:
   - python
-  - openalea.mtg                  # metafspm's (installed by hand with pip install -e metafspm, until it is published)
-  - pyyaml
-  - numba
+  - openalea.metafspm             # brings numpy, pandas, scipy (the tutorials' fitting), numba, openalea.mtg
   - openalea.plantgl              # the tests' reference (the former drawing by PlantGL's turtle)
-  - numpy
-  - pandas
   - matplotlib
-  - scipy                         # the user tutorials' sensitivity analysis and fitting
   - pandoc                        # the docs' notebooks (nbsphinx)
   - pip
   - pytest
-  - jsonschema                    # openalea.encoding3d's (metafspm's encoding3d exchange)
   # let pip install the rest using pyproject.toml (if you are okay with conda/pip mix)
   - pip:
       - -e .."[doc]"
