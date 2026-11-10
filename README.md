@@ -13,8 +13,11 @@ a simple model of root system architecture. *Ecological Modelling* 290, 76–84.
 
 ## Installation
 
-metafspm is not installable from `openalea3` in this version yet: clone the repositories side by side and install them
-from source.
+ArchiSimple's environment brings [metafspm](https://github.com/openalea/metafspm) (`openalea.metafspm`, from
+`openalea3`) and, through it, encoding3d; ArchiSimple is installed from its clone.
+Until metafspm's `release2026` and encoding3d are published on `openalea3`, the environment's `openalea.metafspm`
+is an older version: install the two from their clones over it, as below (`--no-deps`: the environment already has
+their dependencies). Once they are published, the clones and those two lines are no longer needed.
 
 ```bash
 mkdir fspm && cd fspm
@@ -24,8 +27,8 @@ git clone -b develop https://github.com/openalea/archisimple.git archisimple
 
 mamba env create -f archisimple/conda/environment.yml
 mamba activate archisimple
-pip install -e encoding3d
-pip install -e metafspm
+pip install -e encoding3d --no-deps                      # until encoding3d is published
+pip install -e metafspm --no-deps                        # until metafspm's release2026 is published
 pip install -e archisimple
 ```
 
