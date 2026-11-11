@@ -102,3 +102,45 @@ def test_triangles_and_no_placement():
     for _ in range(48):
         skipped.run()
     assert not np.any(skipped.populations[0].data_structure.get("z2"))
+
+
+def _every_value(scene) -> dict:
+    """Every numeric variable of every population, by population and name."""
+    found = {}
+    for population in scene.populations:
+        data_structure = population.data_structure
+        for name in data_structure.available_vars():
+            values = np.asarray(data_structure.get(name))
+            if values.dtype != object:
+                found[f"{population.name} {name}"] = values.copy()
+    return found
+
+
+def _two_populations_at(processes, build, steps) -> dict:
+    """*build*(Compute)'s scene run *steps* steps: every value of its populations."""
+    from openalea.metafspm.compute import Compute
+    scene = build(Compute(threads=1, processes=processes))
+    try:
+        for _ in range(steps):
+            scene.run()
+        assert type(scene.runner).__name__ == ("ProcessRunner" if processes > 1 else "SequentialRunner")
+        return _every_value(scene)
+    finally:
+        scene.finish()
+
+
+def _assert_same_bits(one: dict, two: dict) -> None:
+    assert one.keys() == two.keys() and one
+    for key, values in one.items():
+        np.testing.assert_array_equal(two[key], values, err_msg=key)
+
+
+def test_two_populations_in_two_processes_give_the_bits_of_one():
+    """Two root systems in two populations (planting(population=)): Compute(processes=2) runs each in its worker
+    process, with the values of one process."""
+    def build(compute):
+        table = planting([Planting(0., 0., 0.02, 0.), Planting(0.1, 0.05, 0.03, 90.)], plant_model(),
+                         plant_scenarios=[dict(WHEAT, random_choice=k + 1) for k in range(2)],
+                         population=["first", "second"])
+        return Scene(table, time_step=3600, compute=compute)
+    _assert_same_bits(_two_populations_at(1, build, 48), _two_populations_at(2, build, 48))
