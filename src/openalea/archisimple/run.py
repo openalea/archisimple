@@ -58,7 +58,7 @@ def scene(parameters=None, time_step="1 h", component=RootArchitecture, spacing=
     events=, stop_when=, compute=)."""
     plants = parameters if isinstance(parameters, list) else [parameters]
     table = planting([Planting(x=spacing * i) for i in range(len(plants))], plant_model(component),
-                     plant_scenarios=[dict(p or {}) for p in plants], xrange=max(1., spacing * len(plants)), yrange=1.)
+                     plant_scenarios=[dict(p or {}) for p in plants], x_range=max(1., spacing * len(plants)), y_range=1.)
     return Scene(table, time_step=time_step, **options)
 
 
@@ -67,19 +67,19 @@ def record(scene, plant=0, decode=None) -> Record:
     written instead of the codes (e.g. a legacy's strings)."""
     population = scene.populations[0]
     growth = next(c for c in population.instance.components if isinstance(c, RootArchitecture))   # or a subclass
-    ds = growth.data_structure                  # its roots (an entity view on a plant shared with a shoot model)
-    structure = ds.structure
-    owner = np.asarray(ds.owner("Plant"))
-    ids = np.asarray(ds.entity_ids("node"))[owner == plant].tolist()
+    data_structure = growth.data_structure                  # its roots (an entity view on a plant shared with a shoot model)
+    structure = data_structure.structure
+    owner = np.asarray(data_structure.owner("Plant"))
+    ids = np.asarray(data_structure.entity_ids("node"))[owner == plant].tolist()
     decode = decode or {}
     props = {}
     for name, spec in growth.variable_specs.items():
-        if spec.variable_type in ("state_variable", "input") and ds.location(name) == "node":
-            values = np.asarray(ds.get(name))[owner == plant]
+        if spec.role in ("state_variable", "input_variable") and data_structure.location(name) == "node":
+            values = np.asarray(data_structure.get(name))[owner == plant]
             codes = decode.get(name)
             props[name] = ({v: codes[int(x)] for v, x in zip(ids, values)} if codes is not None
                            else {v: x.item() for v, x in zip(ids, values)})
-    labels = np.asarray(ds.labels())[owner == plant]
+    labels = np.asarray(data_structure.labels())[owner == plant]
     props["label"] = {v: LABEL_APEX if label == "RootApex" else LABEL_SEGMENT for v, label in zip(ids, labels)}
     for name in type(growth).ELEMENT_PARAMETERS:
         values = np.asarray(growth.parameter_values(name))[owner == plant]
@@ -90,7 +90,7 @@ def record(scene, plant=0, decode=None) -> Record:
         mpg_parent = structure.parent(v)
         parent[v] = mpg_parent if mpg_parent in known else None
         edge_type[v] = structure.edge_type(v) if parent[v] is not None else ""
-    totals = {"total_living_struct_mass": float(np.asarray(ds.get("total_living_struct_mass"))[plant])}
+    totals = {"total_living_struct_mass": float(np.asarray(data_structure.get("total_living_struct_mass"))[plant])}
     return Record(vertices=sorted(ids), parent=parent, edge_type=edge_type, props=props, plant=totals)
 
 

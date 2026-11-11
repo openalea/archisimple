@@ -112,7 +112,7 @@ declarations let ArchiSimple grow its roots there: its `entities` (its steps see
 view), an **anchor** (the plant's scenario entry `root_anchor = {"label": "Seed"}`: its seminal roots `'+'` on the
 seed another initiator built) and **sites** (the input `nodal_axes_requested`, the cumulative number of nodal roots a
 rule component asks for on each phytomer: each grows `'+'` on the element at the phytomer's node, none lost or
-repeated, starting at that node, metafspm's `ds.position("Phytomer", at="end")` from the elements' topological ends).
+repeated, starting at that node, metafspm's `data_structure.position("Phytomer", at="end")` from the elements' topological ends).
 `parameter_sets.WHEAT_ON_A_SHOOT` gives wheat's six seminal roots and leaves the nodal ones to the sites. The developer
 tutorial 1 (section 9) and `docs/equations.rst` show how.
 

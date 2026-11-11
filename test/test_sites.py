@@ -24,12 +24,12 @@ class StandInShoot(StructuralComponent):
     MPG.add_element)."""
 
     @classmethod
-    def initiate_plant(cls, g, plant, scenario):
-        seed = g.add_element("Seed", complex=g.add_organ(plant, "StemInternode"), direction=(0., 0., 0.))
-        first = g.add_element("StemElement", complex=g.add_organ(g.complex_at_scale(seed, g.scales.GrowthUnit),
+    def initiate_plant(cls, mtg, plant, scenario):
+        seed = mtg.add_element("Seed", complex=mtg.add_organ(plant, "StemInternode"), direction=(0., 0., 0.))
+        first = mtg.add_element("StemElement", complex=mtg.add_organ(mtg.complex_at_scale(seed, mtg.scales.GrowthUnit),
                                                                  "StemInternode"),
                               parent=seed, edge="<", direction=(0., 0., 1.), length=CROWN_HEIGHT / 2.)
-        g.add_element("StemElement", parent=first, direction=(0., 0., 1.), length=CROWN_HEIGHT / 2.)
+        mtg.add_element("StemElement", parent=first, direction=(0., 0., 1.), length=CROWN_HEIGHT / 2.)
 
 
 class ShootAndRoots(CompositeModel):
@@ -44,66 +44,66 @@ def anchored_scene(parameters=None, position=Planting(0.1, 0.05, 0.03, 30.)):
     return Scene(planting([position], ShootAndRoots, plant_scenarios=[scenario]), time_step=3600)
 
 
-def suborgans(g, label):
-    return [v for v in g.vertices(scale=g.scales.SubOrgan) if g.label(v) == getattr(g.labels.SubOrgan, label)]
+def suborgans(mtg, label):
+    return [v for v in mtg.vertices(scale=mtg.scales.SubOrgan) if mtg.label(v) == getattr(mtg.labels.SubOrgan, label)]
 
 
-def crown_phytomer(g):
+def crown_phytomer(mtg):
     """The stand-in shoot's phytomer bearing the stem elements, and its bearer (its last stem element along its axis:
     the element at its node, the crown's top)."""
-    last = max(suborgans(g, "StemElement"))
-    return g.complex_at_scale(last, g.scales.Phytomer), last
+    last = max(suborgans(mtg, "StemElement"))
+    return mtg.complex_at_scale(last, mtg.scales.Phytomer), last
 
 
-def nodal_roots(g, bearer):
-    return sorted(v for v in g.children(bearer) if g.label(v) == g.labels.SubOrgan.RootApex)
+def nodal_roots(mtg, bearer):
+    return sorted(v for v in mtg.children(bearer) if mtg.label(v) == mtg.labels.SubOrgan.RootApex)
 
 
 def request(scene, phytomer, count):
     """The rule component's part: the cumulative number of nodal axes asked for on *phytomer*."""
-    ds = scene.populations[0].data_structure
-    requested = np.array(ds.get("nodal_axes_requested"))
-    requested[ds.index_of([phytomer], location="Phytomer")] = count
-    ds.set("nodal_axes_requested", requested)
+    data_structure = scene.populations[0].data_structure
+    requested = np.array(data_structure.get("nodal_axes_requested"))
+    requested[data_structure.index_of([phytomer], location="Phytomer")] = count
+    data_structure.set("nodal_axes_requested", requested)
 
 
 def test_the_seedling_hangs_on_the_seed_and_sees_its_roots_only():
     scene = anchored_scene()
-    ds = scene.populations[0].data_structure
-    g = ds.structure
+    data_structure = scene.populations[0].data_structure
+    mtg = data_structure.structure
     growth = scene.populations[0].instance.growth
     view = growth.data_structure
-    (seed,) = suborgans(g, "Seed")
+    (seed,) = suborgans(mtg, "Seed")
     assert set(view.labels().tolist()) == {"RootSegment", "RootApex"}
-    assert view.n_nodes() == ds.n_nodes() - 3                       # the seed and the two stem elements left out
-    on_seed = [v for v in g.children(seed) if g.edge_type(v) == '+']
+    assert view.n_nodes() == data_structure.n_nodes() - 3                       # the seed and the two stem elements left out
+    on_seed = [v for v in mtg.children(seed) if mtg.edge_type(v) == '+']
     assert len(on_seed) == 6                                        # the primary root's collar and five seminal roots
-    assert all(g.label(v) in (g.labels.SubOrgan.RootSegment, g.labels.SubOrgan.RootApex) for v in on_seed)
+    assert all(mtg.label(v) in (mtg.labels.SubOrgan.RootSegment, mtg.labels.SubOrgan.RootApex) for v in on_seed)
     assert np.sum(view.parents() < 0) == 6                          # each a base of the view
     for _ in range(3):
         scene.run()
     x1, y1, z1 = (np.asarray(view.get(name)) for name in ("x1", "y1", "z1"))
     bases = np.flatnonzero(view.parents() < 0)
     np.testing.assert_allclose(np.column_stack([x1, y1, z1])[bases], np.tile([0.1, 0.05, -0.03], (6, 1)), atol=1e-15)
-    assert len(suborgans(g, "Seed")) == 1 and len(suborgans(g, "StemElement")) == 2      # the shoot untouched
+    assert len(suborgans(mtg, "Seed")) == 1 and len(suborgans(mtg, "StemElement")) == 2      # the shoot untouched
 
 
 def test_requested_nodal_axes_grow_on_their_site_s_bearer():
     scene = anchored_scene()
-    ds = scene.populations[0].data_structure
-    g = ds.structure
+    data_structure = scene.populations[0].data_structure
+    mtg = data_structure.structure
     view = scene.populations[0].instance.growth.data_structure
-    phytomer, bearer = crown_phytomer(g)
-    assert ds.bearer("Phytomer", [phytomer])[0] == bearer
+    phytomer, bearer = crown_phytomer(mtg)
+    assert data_structure.bearer("Phytomer", [phytomer])[0] == bearer
     scene.run()
-    assert nodal_roots(g, bearer) == []
+    assert nodal_roots(mtg, bearer) == []
     request(scene, phytomer, 3)
     scene.run()
-    first = nodal_roots(g, bearer)
-    assert len(first) == 3 and all(g.edge_type(v) == '+' for v in first)
-    axes = {g.complex_at_scale(v, g.scales.Axis) for v in first}
-    assert len(axes) == 3 and all(g.label(a) == g.labels.Axis.Root for a in axes)            # each its own axis
-    emerged = np.asarray(ds.get("nodal_axes_emerged"))[ds.index_of([phytomer], location="Phytomer")]
+    first = nodal_roots(mtg, bearer)
+    assert len(first) == 3 and all(mtg.edge_type(v) == '+' for v in first)
+    axes = {mtg.complex_at_scale(v, mtg.scales.Axis) for v in first}
+    assert len(axes) == 3 and all(mtg.label(a) == mtg.labels.Axis.Root for a in axes)            # each its own axis
+    emerged = np.asarray(data_structure.get("nodal_axes_emerged"))[data_structure.index_of([phytomer], location="Phytomer")]
     assert emerged[0] == 3
     index = view.index_of(first)
     assert np.all(np.asarray(view.get("type"))[index] == TYPE_ADVENTITIOUS_BEFORE_EMERGENCE)
@@ -114,41 +114,41 @@ def test_requested_nodal_axes_grow_on_their_site_s_bearer():
     # A second request: the difference only, the axes grown kept
     request(scene, phytomer, 5)
     scene.run()
-    second = nodal_roots(g, bearer)
+    second = nodal_roots(mtg, bearer)
     assert len(second) == 5 and set(first) < set(second)
-    assert np.asarray(ds.get("nodal_axes_emerged"))[ds.index_of([phytomer], location="Phytomer")][0] == 5
+    assert np.asarray(data_structure.get("nodal_axes_emerged"))[data_structure.index_of([phytomer], location="Phytomer")][0] == 5
     scene.run()                                                     # nothing new asked for: nothing new
-    assert len(nodal_roots(g, bearer)) == 5
+    assert len(nodal_roots(mtg, bearer)) == 5
     for _ in range(24):
         scene.run()
     index = view.index_of(first)
     grown = [v for v in first if np.asarray(view.get("type"))[view.index_of(v)] == TYPE_EMERGED
-             or g.label(v) == g.labels.SubOrgan.RootSegment]
+             or mtg.label(v) == mtg.labels.SubOrgan.RootSegment]
     assert len(grown) == 3                                          # emerged and grown (segmented)
     assert np.all(np.asarray(view.get("length"))[index] > 0.)
 
 
 def test_nodal_axes_start_at_their_site_s_node():
-    """The roots grown on a site's bearer start at the site's node (ds.position("Phytomer", at="end"): its last
+    """The roots grown on a site's bearer start at the site's node (data_structure.position("Phytomer", at="end"): its last
     element's end along its axis, the crown's top here), their bearer's end: the plant's elements connected
-    (ds.check_connectivity); the seminal roots, on the seed, stay at the seed."""
+    (data_structure.check_connectivity); the seminal roots, on the seed, stay at the seed."""
     scene = anchored_scene()
-    ds = scene.populations[0].data_structure
-    g = ds.structure
+    data_structure = scene.populations[0].data_structure
+    mtg = data_structure.structure
     view = scene.populations[0].instance.growth.data_structure
-    phytomer, bearer = crown_phytomer(g)
-    site = ds.index_of([phytomer], location="Phytomer")
-    node = ds.position("Phytomer", at="end")[site][0]
+    phytomer, bearer = crown_phytomer(mtg)
+    site = data_structure.index_of([phytomer], location="Phytomer")
+    node = data_structure.position("Phytomer", at="end")[site][0]
     np.testing.assert_allclose(node, [0.1, 0.05, -0.03 + CROWN_HEIGHT], atol=1e-15)
     request(scene, phytomer, 2)
     scene.run()
-    index = view.index_of(nodal_roots(g, bearer))
+    index = view.index_of(nodal_roots(mtg, bearer))
     start = np.column_stack([np.asarray(view.get(name))[index] for name in ("x1", "y1", "z1")])
     np.testing.assert_allclose(start, np.tile(node, (2, 1)), atol=1e-15)
     bases = np.flatnonzero(view.parents() < 0)
     seminal = [k for k in bases.tolist() if k not in set(np.asarray(index).tolist())]
     np.testing.assert_allclose(np.asarray(view.get("z1"))[seminal], -0.03, atol=1e-15)     # on the seed
-    assert ds.check_connectivity(tolerance=1e-15).empty
+    assert data_structure.check_connectivity(tolerance=1e-15).empty
 
 
 def test_nodal_axes_draws_depend_on_their_lineage_only():
@@ -156,13 +156,13 @@ def test_nodal_axes_draws_depend_on_their_lineage_only():
     requests)."""
     def grown(requests):
         scene = anchored_scene()
-        g = scene.populations[0].data_structure.structure
-        phytomer, bearer = crown_phytomer(g)
+        mtg = scene.populations[0].data_structure.structure
+        phytomer, bearer = crown_phytomer(mtg)
         for count in requests:
             request(scene, phytomer, count)
             scene.run()
         view = scene.populations[0].instance.growth.data_structure
-        index = view.index_of(nodal_roots(g, bearer))
+        index = view.index_of(nodal_roots(mtg, bearer))
         return {name: np.sort(np.asarray(view.get(name))[index]) for name in ("key", "radius", "angle_down",
                                                                                "azimuth")}
     at_once, in_two = grown([4]), grown([1, 4])

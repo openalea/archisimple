@@ -56,7 +56,7 @@ from openalea.metafspm.data_structure.configs import ScalesConfig
 from openalea.metafspm.solve.decorator import actual, postsegmentation, potential, segmentation
 
 SubOrgan = ScalesConfig.SubOrgan
-NII, NIE, DESCRIPTOR, MASSIC = "NonInertialIntensive", "NonInertialExtensive", "descriptor", "massic_concentration"
+NII, NIE, DESCRIPTOR, MASSIC = "non_inertial_intensive", "non_inertial_extensive", "descriptor", "massic_concentration"
 BY = "model_growth"
 
 # RhizoDep's element types (its type_* parameters)
@@ -278,7 +278,7 @@ class RootArchitecture(StructuralComponent):
     nodal_axes_requested: float = input_variable(unit="adim", description="The cumulative number of new root axes "
                                                                           "(nodal roots) asked for on each entity of "
                                                                           "the site location, borne by its bearer (the "
-                                                                          "element at its node, ds.bearer)",
+                                                                          "element at its node, data_structure.bearer)",
                                                  value_comment="0 by default: no site; written by a rule component of "
                                                                "the plant model (e.g. N nodal roots per emerged leaf "
                                                                "on its axis' first phytomer); only its increases count",
@@ -543,7 +543,7 @@ class RootArchitecture(StructuralComponent):
         (the index of its axis' apex). The base segment, the seminal roots then the nodal roots branched on it, the
         primary root's apex.
         """
-        defaults = {f.name: f.default for f in fields(cls) if f.metadata.get("variable_type") == "state_variable"
+        defaults = {f.name: f.default for f in fields(cls) if f.metadata.get("role") == "state_variable"
                     and f.metadata.get("scale") == SubOrgan}
         elements = []
         tissue_density = parameters["new_root_tissue_density"]
@@ -679,33 +679,33 @@ class RootArchitecture(StructuralComponent):
         """The seedling's resources (the architecture has none)."""
 
     @classmethod
-    def initiate_plant(cls, g, plant, parameters):
+    def initiate_plant(cls, mtg, plant, parameters):
         """RhizoDep's seedling under *plant* (the class docstring's structure), its values on the MPG; with a
         root_anchor, its base segment and the roots it bears hang on that vertex of another initiator's structure."""
         # its parameters and settings (metafspm's plant_parameters: within their bounds), and its collar's volume
         parameters = dict(cls.plant_parameters(parameters), volume=parameters.get("volume", cls.volume))
         elements = cls.seedling(parameters)
-        anchor, anchor_edge = cls._anchor(g, plant, parameters["root_anchor"])
+        anchor, anchor_edge = cls._anchor(mtg, plant, parameters["root_anchor"])
         vids = {}
         for index, e in enumerate(elements):
             label = "RootApex" if e["apex"] else "RootSegment"
             if e["parent"] is None:
-                vid = g.add_element(label, complex=g.add_organ(plant, "RootInternode", kind="Root"), parent=anchor,
+                vid = mtg.add_element(label, complex=mtg.add_organ(plant, "RootInternode", complex_label="Root"), parent=anchor,
                                     edge=anchor_edge, **e["values"])
             elif e["edge"] == "<":
-                vid = g.add_element(label, parent=vids[e["parent"]], **e["values"])
+                vid = mtg.add_element(label, parent=vids[e["parent"]], **e["values"])
             else:
                 bearer = anchor if anchor is not None and e["parent"] == 0 else vids[e["parent"]]
-                vid = g.add_element(label, complex=g.add_organ(plant, "RootInternode", kind="Root"), parent=bearer,
+                vid = mtg.add_element(label, complex=mtg.add_organ(plant, "RootInternode", complex_label="Root"), parent=bearer,
                                     **e["values"])
             vids[index] = vid
-        g.set_values("axis_apex_id", [vids[index] for index in range(len(elements))],
+        mtg.set_values("axis_apex_id", [vids[index] for index in range(len(elements))],
                      [vids[e["axis_apex"]] for e in elements])
-        g.set_values("total_living_struct_mass", [plant], [float(sum(e["values"]["living_struct_mass"]
+        mtg.set_values("total_living_struct_mass", [plant], [float(sum(e["values"]["living_struct_mass"]
                                                                      for e in elements))])
 
     @staticmethod
-    def _anchor(g, plant, selector) -> tuple:
+    def _anchor(mtg, plant, selector) -> tuple:
         """(the vertex the root system hangs on, the base segment's edge to it) from the plant's root_anchor (a
         selector of MPG.find_anchor, with an optional 'edge'); (None, None) without one."""
         if selector is None:
@@ -714,17 +714,17 @@ class RootArchitecture(StructuralComponent):
         edge = selector.pop("edge", "+")
         if edge not in ("+", "<"):
             raise ValueError(f"root_anchor: the base segment's edge is '+' or '<', got {edge!r}")
-        return g.find_anchor(plant, **selector), edge
+        return mtg.find_anchor(plant, **selector), edge
 
     # ── Shared helpers of the steps ─────────────────────────────────────────────────────────────────────────────
 
     def _apex(self) -> np.ndarray:
         """The RootApex nodes (bool per node), read from the MPG's labels once per topology."""
         def build():
-            ds = self.data_structure
-            labels, has_label = ds.structure.column("label")
-            ids = np.asarray(ds.entity_ids("node"), dtype=np.int64)
-            return has_label[ids] & (labels[ids] == ds.structure.labels.SubOrgan.RootApex)
+            data_structure = self.data_structure
+            labels, has_label = data_structure.structure.column("label")
+            ids = np.asarray(data_structure.entity_ids("node"), dtype=np.int64)
+            return has_label[ids] & (labels[ids] == data_structure.structure.labels.SubOrgan.RootApex)
         return self.cached("apex", build)
 
     def _index_of(self, node_ids) -> np.ndarray:
@@ -742,8 +742,8 @@ class RootArchitecture(StructuralComponent):
 
     def _resource_values(self, role) -> dict:
         """{resource concentration: its variable of *role* (a Resource field) on every element}."""
-        ds = self.data_structure
-        return {resource.concentration: np.array(ds.get(getattr(resource, role)), dtype=float)
+        data_structure = self.data_structure
+        return {resource.concentration: np.array(data_structure.get(getattr(resource, role)), dtype=float)
                 for resource in self.resources}
 
     # ── Hooks: RhizoDep's by default; a subclass overrides them, e.g. for nitrogen ──────────────
@@ -789,8 +789,8 @@ class RootArchitecture(StructuralComponent):
                         C) -> dict:
         """The step's start: the fluxes zeroed, the initial and potential values copied, the temperature factor (a
         zero-length apex at its parent's soil temperature)."""
-        ds = self.data_structure
-        parent = np.asarray(ds.parents())
+        data_structure = self.data_structure
+        parent = np.asarray(data_structure.parents())
         temperature = np.array(soil_temperature, dtype=float)
         zero_apex = self._apex() & (length == 0.) & (parent >= 0)     # a base on another model's entity: its own
         temperature[zero_apex] = soil_temperature[parent[zero_apex]]
@@ -798,9 +798,9 @@ class RootArchitecture(StructuralComponent):
         zero = np.zeros(length.shape)
         for resource in self.resources:                 # each resource's consumptions, demand and supply zone
             for role in ("consumption_amount", "consumption", "required", "demand"):
-                ds.set(getattr(resource, role), zero)
+                data_structure.set(getattr(resource, role), zero)
         for name in self.ZEROED_AT_START:
-            ds.set(name, zero)
+            data_structure.set(name, zero)
         return {"initial_length": np.array(length), "initial_radius": np.array(radius),
                 "potential_radius": np.array(radius), "theoretical_radius": np.array(radius),
                 "potential_length": np.array(length), "initial_struct_mass": np.array(struct_mass),
@@ -825,8 +825,8 @@ class RootArchitecture(StructuralComponent):
         The branches are chosen on the state at the step's start (the arguments); each element is in one branch.
         The supply zones are the resources' (supply_zones).
         """
-        ds = self.data_structure
-        time_step = self.dt
+        data_structure = self.data_structure
+        time_step = self.step_duration
         temperature_factor = temperature_modification
         thermal_time_step = time_step * temperature_factor
         apex = self._apex()
@@ -886,10 +886,10 @@ class RootArchitecture(StructuralComponent):
             new_type[selected] = TYPE_EMERGED
         else:
             emerging = np.flatnonzero(selected)                     # ascending ids: the latest formed last
-            bearers = np.asarray(ds.parents())[emerging]
+            bearers = np.asarray(data_structure.parents())[emerging]
             last = bearers.size - 1 - np.unique(bearers[::-1], return_index=True)[1]   # the latest per bearer
             possibility[bearers[last]] = EMERGENCE_POSSIBLE
-            primordium_index[bearers[last]] = np.asarray(ds.entity_ids("node"))[emerging[last]]
+            primordium_index[bearers[last]] = np.asarray(data_structure.entity_ids("node"))[emerging[last]]
 
         # Growing apices
         selected = growing
@@ -948,12 +948,12 @@ class RootArchitecture(StructuralComponent):
         when all their children are dead, the pipe model, children first (a fold up the tree), then the potential
         radius (limited_potential_radius), the times; the nodules' thickening (thicken_nodules).
         """
-        ds = self.data_structure
-        time_step = self.dt
+        data_structure = self.data_structure
+        time_step = self.step_duration
         temperature_factor = temperature_modification
         thermal_time_step = time_step * temperature_factor
         clocks = Clocks(locals())                       # the times since events, from the arguments
-        parents = np.asarray(ds.parents())
+        parents = np.asarray(data_structure.parents())
         segment = ~self._apex()
         nodule = segment & (type == TYPE_NODULE)
         normal = segment & ~nodule
@@ -1005,7 +1005,7 @@ class RootArchitecture(StructuralComponent):
             rows[:, 2] = death
             return rows
 
-        folded = ds.fold(update, columns, direction="up")
+        folded = data_structure.fold(update, columns, direction="up")
         new_theoretical_radius[normal] = folded[normal, 0]
         new_type[normal] = folded[normal, 1].astype(new_type.dtype)
 
@@ -1057,7 +1057,7 @@ class RootArchitecture(StructuralComponent):
         satisfaction_coefficient). Completed as RhizoDep's actual growth: the apices that could elongate are
         segmented, the primordia that elongate emerge.
         """
-        time_step = self.dt
+        time_step = self.step_duration
         volume_of = self._volume
         root_tissue_density = self.tissue_density(root_order, root_tissue_density, new_root_tissue_density)
         satisfaction = self.satisfaction_coefficient(type, initial_radius, initial_length, potential_radius,
@@ -1109,14 +1109,14 @@ class RootArchitecture(StructuralComponent):
         """ArchiSimple's satisfaction coefficient on each element (RhizoDep's satisfaction_coefficient): its plant's
         structural mass *offered* to growth in the step (one per plant) over the potential growth's demand; 1 without
         demand; between 0 and 1."""
-        ds = self.data_structure
+        data_structure = self.data_structure
         demand = (self._volume(type, potential_radius, potential_length)
                   - self._volume(type, initial_radius, initial_length)) * root_tissue_density
-        total = ds.map_to(demand, "node", "Plant", "sum")
+        total = data_structure.map_to(demand, "node", "Plant", "sum")
         offered = np.maximum(np.asarray(offered, dtype=float), 0.)
         with np.errstate(divide="ignore", invalid="ignore"):
             coefficient = np.where(total <= 0., 1., offered / total)
-        return ds.map_to(np.clip(coefficient, 0., 1.), "Plant", "node", "broadcast")
+        return data_structure.map_to(np.clip(coefficient, 0., 1.), "Plant", "node", "broadcast")
 
     # ── Segmentation and primordia (RootGrowthModel.segmentation_and_primordia_formation) ─────────────────────
     #
@@ -1176,11 +1176,11 @@ class RootArchitecture(StructuralComponent):
         The segments' and the new apex's other values are their apex's (ADDING_A_CHILD(identical_properties)); the
         primordia's and nodules' are nil (ADDING_A_CHILD(nil_properties)).
         """
-        ds = self.data_structure
-        labels, scales = ds.structure.labels, ds.structure.scales
-        ids = np.asarray(ds.entity_ids("node"))
-        time_step = self.dt
-        indptr, _ = ds.children()
+        data_structure = self.data_structure
+        labels, scales = data_structure.structure.labels, data_structure.structure.scales
+        ids = np.asarray(data_structure.entity_ids("node"))
+        time_step = self.step_duration
+        indptr, _ = data_structure.children()
         n_children = np.diff(np.asarray(indptr))
         p = {name: np.asarray(self._parameter(name), dtype=float) for name in self.SEGMENTATION_PARAMETERS}
         root_tissue_density = self.tissue_density(root_order, p["root_tissue_density"], p["new_root_tissue_density"])
@@ -1188,7 +1188,7 @@ class RootArchitecture(StructuralComponent):
         new_dist_to_ramif, new_angle_roll = np.array(dist_to_ramif), np.array(angle_roll)
         actual_cells, thermal_cells = (np.array(actual_time_since_cells_formation),
                                        np.array(thermal_time_since_cells_formation))
-        shared = {name: np.array(ds.get(name), dtype=float) for name in self.SHARED}
+        shared = {name: np.array(data_structure.get(name), dtype=float) for name in self.SHARED}
         apices = np.flatnonzero(self._apex() & (type == TYPE_EMERGED) & (step_elongating == 1))
         empty = NewNodes(parent=np.zeros(0, dtype=np.int64))
         if apices.size == 0:
@@ -1257,7 +1257,7 @@ class RootArchitecture(StructuralComponent):
                                     + (L - start_length) * age_elongated * factor) / L)[short]
 
         # The new chain's values: their apex's, but for their place in the chain
-        chain = {name: np.array(ds.get(name), dtype=float)[apices][owner] for name in self.COPIED}
+        chain = {name: np.array(data_structure.get(name), dtype=float)[apices][owner] for name in self.COPIED}
         n_after = n_segments[owner] - rank                           # the segments after each (-1 for the apex)
         with np.errstate(divide="ignore", invalid="ignore"):
             chain_rate = rate[owner]
@@ -1279,13 +1279,13 @@ class RootArchitecture(StructuralComponent):
             volume=chain_volume, struct_mass=chain_mass, actual_time_since_cells_formation=cells_age,
             thermal_time_since_cells_formation=cells_age * factor[owner], key=chain_keys)
         for resource in self.resources:
-            chain[resource.concentration] = np.asarray(ds.get(resource.concentration), dtype=float)[apices][owner]
+            chain[resource.concentration] = np.asarray(data_structure.get(resource.concentration), dtype=float)[apices][owner]
             for role in ("required", "demand", "consumption_amount", "consumption"):
                 name = getattr(resource, role)
-                chain[name] = (np.asarray(ds.get(name), dtype=float)[apices][owner] if resource.copied_by_new_elements
+                chain[name] = (np.asarray(data_structure.get(name), dtype=float)[apices][owner] if resource.copied_by_new_elements
                                else np.zeros(owner.size))
         for name in self.SHARED:
-            chain[name] = np.asarray(ds.get(name), dtype=float)[apices][owner] * chain_fraction
+            chain[name] = np.asarray(data_structure.get(name), dtype=float)[apices][owner] * chain_fraction
 
         # The sites of lateral primordia: the apices (or first segments), then the new chain's elements
         site_apex = np.concatenate([np.arange(apices.size), owner])  # each site's apex (position in apices)
@@ -1387,7 +1387,7 @@ class RootArchitecture(StructuralComponent):
             complex_levels=((scales.Organ, labels.Organ.RootInternode),),
             relabel=(ids[cut], segment))
         for name in self.SHARED:
-            ds.set(name, shared[name])
+            data_structure.set(name, shared[name])
         return {"dist_to_ramif": new_dist_to_ramif, "length": new_length, "volume": new_volume, "struct_mass": new_mass,
                 "actual_time_since_cells_formation": actual_cells, "thermal_time_since_cells_formation": thermal_cells,
                 "angle_roll": new_angle_roll, "new_elements": new}
@@ -1413,18 +1413,18 @@ class RootArchitecture(StructuralComponent):
     def _nodal_axes_emerged(self, nodal_axes_requested, nodal_axes_emerged) -> dict:
         """
         The root axes asked for on the site entities and not grown yet (the whole part of nodal_axes_requested minus
-        nodal_axes_emerged), each a nodal primordium '+' on its site's bearer (ds.bearer: its node's element), with the
+        nodal_axes_emerged), each a nodal primordium '+' on its site's bearer (data_structure.bearer: its node's element), with the
         seedling's nodal roots' values: its radius D_ini / 2 · D_adv_to_D_ini_ratio (drawn, CVDD), its azimuth and
         insertion angle drawn, its durations a main root's (main_roots_growth_extender), no emergence delay. A site
         without a SubOrgan yet keeps its request for a later step.
         """
-        ds = self.data_structure
-        labels, scales = ds.structure.labels, ds.structure.scales
+        data_structure = self.data_structure
+        labels, scales = data_structure.structure.labels, data_structure.structure.scales
         emerged = np.array(nodal_axes_emerged, dtype=float)
         missing = np.floor(np.asarray(nodal_axes_requested, dtype=float)) - emerged
-        site_ids = np.asarray(ds.entity_ids(self.SITE), dtype=np.int64)
+        site_ids = np.asarray(data_structure.entity_ids(self.SITE), dtype=np.int64)
         sites = np.flatnonzero(missing >= 1.)
-        bearers = (np.asarray(ds.bearer(self.SITE, site_ids[sites]), dtype=np.int64) if sites.size
+        bearers = (np.asarray(data_structure.bearer(self.SITE, site_ids[sites]), dtype=np.int64) if sites.size
                    else np.zeros(0, dtype=np.int64))
         sites, bearers = sites[bearers >= 0], bearers[bearers >= 0]
         if sites.size == 0:
@@ -1435,7 +1435,7 @@ class RootArchitecture(StructuralComponent):
         site_of = np.repeat(np.arange(sites.size), counts)          # each axis' site (its position in sites)
         rank = (emerged[sites][site_of].astype(np.int64)
                 + np.arange(site_of.size) - (np.cumsum(counts) - counts)[site_of])
-        site_plant = np.asarray(ds.owner("Plant", of=self.SITE), dtype=np.int64)
+        site_plant = np.asarray(data_structure.owner("Plant", of=self.SITE), dtype=np.int64)
         plant = site_plant[sites][site_of]                           # each axis' plant (its index)
         p = {name: np.asarray(self.parameter_values(name, "Plant"), dtype=float)[plant]
              for name in self.NODAL_PARAMETERS}
@@ -1463,7 +1463,7 @@ class RootArchitecture(StructuralComponent):
         levels = ((scales.Axis, labels.Axis.Root), (scales.GrowthUnit, labels.GrowthUnit.Root),
                   (scales.Phytomer, labels.Phytomer.Root), (scales.Organ, labels.Organ.RootInternode))
         table = np.arange(len(levels) * site_of.size).reshape(site_of.size, len(levels))
-        plant_ids = np.asarray(ds.entity_ids("Plant"), dtype=np.int64)
+        plant_ids = np.asarray(data_structure.entity_ids("Plant"), dtype=np.int64)
         complexes = NewComplexes(anchor=np.column_stack([plant_ids[plant], -1 - table[:, :-1]]).reshape(-1),
                                  scale=np.tile([scale for scale, _ in levels], site_of.size),
                                  label=np.tile(np.array([label for _, label in levels], dtype=object), site_of.size))
@@ -1479,12 +1479,12 @@ class RootArchitecture(StructuralComponent):
         """Distance from the tip and the axis' apex (its node id), along the successors from the tips: a reverse scan
         of the lengths along the axes ('<' chains), cut at the apices and nodules (rhizodep's distance from tip:
         the successor's distance plus the element's length, in its order); the former distance kept."""
-        ds = self.data_structure
+        data_structure = self.data_structure
         stop = self._apex() | (type == TYPE_NODULE)
-        node_ids = np.asarray(ds.entity_ids("node"), dtype=float)
-        after = ds.chain_scan(np.ones(stop.size), reverse=True, exclusive=True, cut=stop)    # 0 at each tip
+        node_ids = np.asarray(data_structure.entity_ids("node"), dtype=float)
+        after = data_structure.chain_scan(np.ones(stop.size), reverse=True, exclusive=True, cut=stop)    # 0 at each tip
         tip_ids = np.where(after == 0., node_ids, 0.)
-        folded = ds.chain_scan(np.column_stack([np.array(length, dtype=float), tip_ids]), reverse=True, cut=stop)
+        folded = data_structure.chain_scan(np.column_stack([np.array(length, dtype=float), tip_ids]), reverse=True, cut=stop)
         return {"distance_from_tip": folded[:, 0], "axis_apex_id": folded[:, 1].astype(np.int64),
                 "former_distance_from_tip": np.array(distance_from_tip)}
 
@@ -1497,10 +1497,10 @@ class RootArchitecture(StructuralComponent):
     @postsegmentation
     def _living_struct_mass(self, struct_mass, type) -> dict:
         """The living structural mass (none for a dead element), and the plant's total."""
-        ds = self.data_structure
+        data_structure = self.data_structure
         living = np.array(struct_mass)
         living = np.where(np.isin(type, (TYPE_DEAD, TYPE_JUST_DEAD)), 0., living)
-        return {"living_struct_mass": living, "total_living_struct_mass": ds.map_to(living, "node", "Plant", "sum")}
+        return {"living_struct_mass": living, "total_living_struct_mass": data_structure.map_to(living, "node", "Plant", "sum")}
 
     @postsegmentation
     def _placement(self, length, azimuth, angle_down, angle_roll, original_radius, gravitropism, x, y, z,
@@ -1514,16 +1514,16 @@ class RootArchitecture(StructuralComponent):
         a nodal root at its node), heading down as a base. Skipped without placement (a setting)."""
         if not self.placement:
             return None
-        ds = self.data_structure
-        plants = np.asarray(ds.entity_ids("Plant"))
-        owner = np.asarray(ds.owner("Plant"))
+        data_structure = self.data_structure
+        plants = np.asarray(data_structure.entity_ids("Plant"))
+        owner = np.asarray(data_structure.owner("Plant"))
         base_position = np.column_stack([np.asarray(x, dtype=float), np.asarray(y, dtype=float),
                                          np.asarray(z, dtype=float)]).reshape(-1, 3)    # the planting's
         base_heading = np.tile([0., 0., -1.], (plants.size, 1))       # PlantGL's turtle turned down (down(180))
         base_up = np.tile([-1., 0., 0.], (plants.size, 1))
         for k, angle in enumerate(np.asarray(rotation, dtype=float).tolist()):
             roll_right(base_heading[k], base_up[k], angle)
-        parent = np.asarray(ds.parents(), dtype=np.int64)
+        parent = np.asarray(data_structure.parents(), dtype=np.int64)
         bases = np.flatnonzero(parent < 0)
         first_bases = bases[np.unique(owner[bases], return_index=True)[1]]      # each plant's first: its collar
         reference = np.ones(plants.size)
@@ -1534,7 +1534,7 @@ class RootArchitecture(StructuralComponent):
         if borne.size:
             start[borne] = self._bearer_ends(bearers)
         position, heading, up, end = follow_parents(
-            np.asarray(ds.order("pre"), dtype=np.int64), parent, start, base_heading[owner],
+            np.asarray(data_structure.order("pre"), dtype=np.int64), parent, start, base_heading[owner],
             base_up[owner], np.asarray(azimuth, dtype=float), np.asarray(angle_down, dtype=float),
             np.asarray(angle_roll, dtype=float), elasticity, np.asarray(length, dtype=float), np.array([0., 0., -1.]))
         return {"x1": position[:, 0], "y1": position[:, 1], "z1": position[:, 2], "x2": end[:, 0], "y2": end[:, 1],
@@ -1544,9 +1544,9 @@ class RootArchitecture(StructuralComponent):
     def _borne_bases(self, bases) -> tuple:
         """(the *bases* (node indices) borne by an element outside the component's entities, those elements' ids): a
         seminal root on a seed, a nodal root on a stem element."""
-        ds = self.data_structure
-        structure = ds.structure
-        ids = np.asarray(ds.entity_ids("node"), dtype=np.int64)[bases]
+        data_structure = self.data_structure
+        structure = data_structure.structure
+        ids = np.asarray(data_structure.entity_ids("node"), dtype=np.int64)[bases]
         parents = [structure.parent(int(vid)) for vid in ids.tolist()]
         borne = np.array([parent is not None for parent in parents], dtype=bool)
         return bases[borne], np.array([parent for parent in parents if parent is not None], dtype=np.int64)
@@ -1554,7 +1554,7 @@ class RootArchitecture(StructuralComponent):
     def _bearer_ends(self, bearers) -> np.ndarray:
         """The end (x2, y2, z2) of each of *bearers*, elements of another model sharing the plant, its placement (one
         variable for every element: the shoot model's x2 is ArchiSimple's), as an (n, 3) array: a seed's for its
-        seminal roots, a site's node for its nodal roots (its bearer's end, ds.bearer)."""
+        seminal roots, a site's node for its nodal roots (its bearer's end, data_structure.bearer)."""
         base = self.data_structure.base              # the entity view's DataStructure: its values outside the view
         index = np.atleast_1d(base.index_of(bearers))
         return np.column_stack([np.asarray(base.get(name), dtype=float)[index] for name in ("x2", "y2", "z2")])

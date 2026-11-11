@@ -47,8 +47,8 @@ def test_laterals_by_their_diameter():
 
 def test_life_duration_exponent():
     """ArchiSimple's life duration, LDs·d²·density (the parameter sets' exponent, 2)."""
-    ds = scene(WHEAT).populations[0].data_structure
-    radius, life = np.asarray(ds.get("radius")), np.asarray(ds.get("life_duration"))
+    data_structure = scene(WHEAT).populations[0].data_structure
+    radius, life = np.asarray(data_structure.get("radius")), np.asarray(data_structure.get("life_duration"))
     assert life[0] == pytest.approx(WHEAT["LDs"] * (2 * radius[0]) ** 2 * WHEAT["new_root_tissue_density"], rel=1e-12)
 
 
@@ -64,12 +64,12 @@ def test_new_elements_take_their_mothers_soil_temperature():
     """The soil temperature is an input (a soil model's, or a forcing): a new element holds its mother's (the input's
     on_grow "inherit") until its provider writes it, at the next step."""
     built = scene(WHEAT, forcings={"soil_temperature": lambda time, ids: 10. + ids % 7})
-    ds = built.populations[0].data_structure
+    data_structure = built.populations[0].data_structure
     for _ in range(96):
-        before = set(np.asarray(ds.entity_ids("node")).tolist())
+        before = set(np.asarray(data_structure.entity_ids("node")).tolist())
         built.run()
-    ids = np.asarray(ds.entity_ids("node"))
-    parents, temperature = np.asarray(ds.parents()), np.asarray(ds.get("soil_temperature"))
+    ids = np.asarray(data_structure.entity_ids("node"))
+    parents, temperature = np.asarray(data_structure.parents()), np.asarray(data_structure.get("soil_temperature"))
     new = [k for k, v in enumerate(ids.tolist()) if v not in before]
     assert new
     for k in new:

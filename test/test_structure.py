@@ -17,8 +17,8 @@ def seedling():
 
 def test_grouping(seedling):
     """One Axis (and Organ) per first-order root: the primary, each seminal, each nodal."""
-    ds, p = seedling
-    g = ds.structure
+    data_structure, p = seedling
+    g = data_structure.structure
     s = g.scales
     axes = [v for v in g.vertices(scale=s.Axis) if not g.view("isanchor").get(v)]
     organs = [v for v in g.vertices(scale=s.Organ) if not g.view("isanchor").get(v)]
@@ -31,11 +31,11 @@ def test_grouping(seedling):
 def test_branching_on_the_base(seedling):
     """Each seminal or nodal root's apex is a RootApex branched (+) on the base segment, in an Organ of its own; the
     primary's Organ is its `<` chain: the base, the apex."""
-    ds, p = seedling
-    g = ds.structure
+    data_structure, p = seedling
+    g = data_structure.structure
     s, labels = g.scales, g.labels
-    ids = np.asarray(ds.entity_ids("node")).tolist()
-    types = dict(zip(ids, np.asarray(ds.get("type")).tolist()))
+    ids = np.asarray(data_structure.entity_ids("node")).tolist()
+    types = dict(zip(ids, np.asarray(data_structure.get("type")).tolist()))
     base, = [v for v in ids if types[v] == TYPE_BASE]
     primary = g.complex_at_scale(base, s.Organ)
     branched = [c for c in g.children(base) if g.edge_type(c) == "+"]
@@ -49,8 +49,8 @@ def test_branching_on_the_base(seedling):
 
 def test_keys_are_distinct(seedling):
     """Each element its own lineage key, and so its own draws."""
-    ds, _ = seedling
-    keys = np.asarray(ds.get("key"))
+    data_structure, _ = seedling
+    keys = np.asarray(data_structure.get("key"))
     assert (keys >= 0).all() and np.unique(keys).size == keys.size
 
 

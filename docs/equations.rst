@@ -118,7 +118,7 @@ each call it grows
 
    n_s = \lfloor R_s \rfloor - E_s
 
-new axes on each site with :math:`n_s \ge 1` and a bearer (``ds.bearer``: the element at the site's node, its last
+new axes on each site with :math:`n_s \ge 1` and a bearer (``data_structure.bearer``: the element at the site's node, its last
 along its axis; a site without one keeps its request), then :math:`E_s \leftarrow E_s + n_s`: a request is never lost nor replaced, a lowered one
 grows nothing. Each new axis is an Axis, GrowthUnit, Phytomer and Organ of its plant (as the seedling's roots), its
 apex a nodal primordium ``'+'`` on the bearer, with the seedling's nodal roots' values: its radius
@@ -131,7 +131,7 @@ delay: it emerges at the next potential growth, ``axis_type`` nodal. The scale o
 variable for every element, the other model placing its own, topological: each element's base at its parent's end),
 heading down in its plant's frame; the elasticity's reference radius is the plant's first base's (its collar). A root
 grown on a site starts on its bearer's end, the site's node: the end of its phytomer's last element along its axis (metafspm's
-``ds.position("Phytomer", at="end")``, from the elements' topological ends, whatever the axes' inclination; a shoot
+``data_structure.position("Phytomer", at="end")``, from the elements' topological ends, whatever the axes' inclination; a shoot
 model may draw the elements elsewhere, its display ends: Adel's turtle draws a hidden element on the top of the
 visible parts below it, while the node of a phytomer of the tillering zone is on the crown).
 
@@ -204,7 +204,7 @@ and its time since emergence is the :math:`\tau_e` above.
 The segments: stop, death and secondary growth
 ==============================================
 
-``RootArchitecture._theoretical_radius`` treats the segments, children before parents (``ds.fold``, up the tree).
+``RootArchitecture._theoretical_radius`` treats the segments, children before parents (``data_structure.fold``, up the tree).
 
 **Stop.** A segment takes its axis apex's type "just stopped" or "stopped".
 
@@ -336,7 +336,7 @@ After growth
 
 **Distance from the tip** (``RootArchitecture._distance_from_tip``), along the successors from the tips: an apex's, a
 nodule's or a segment's without successor is its length; another segment's its successor's plus its length. It is
-computed as a reverse cumulative sum of the lengths along each axis (the ``<`` chains, ``ds.chain_scan(...,
+computed as a reverse cumulative sum of the lengths along each axis (the ``<`` chains, ``data_structure.chain_scan(...,
 reverse=True, cut=...)``), the chains cut after each apex and each nodule, so that the sum restarts there; the terms
 are added in the same order as the former fold up the tree, so the values are the same bits. Each element's
 ``axis_apex_id`` is its axis' apex: the node id of the tip its scan starts from, carried by the same scan.

@@ -15,7 +15,7 @@ ArchiSimple for users: a root system grown in a few lines, its results as tables
                                                 plant's summaries (Plant/), its frames (encoding3d, every day,
                                                 packed into frames.fspm.zip)
 
-Every quantity is in the model's units: m, g, s; the summary's time in days. The scene runs with metafspm's
+Every quantity is in the model's units: m, mtg, s; the summary's time in days. The scene runs with metafspm's
 forcings (the given inputs) and SceneRecorder (the summary, and the files with *outputs*).
 """
 from dataclasses import dataclass
@@ -75,12 +75,12 @@ class Simulation:
 
     def roots(self) -> pd.DataFrame:
         """The root elements now, one row each: whether it is an apex (a root tip) or a segment, its root order (1: a
-        root from the seed, 2: its laterals, ...), its length (m), radius (m), structural mass (g), start (x1, y1, z1)
+        root from the seed, 2: its laterals, ...), its length (m), radius (m), structural mass (mtg), start (x1, y1, z1)
         and end (x2, y2, z2) in m (z negative below the soil surface)."""
-        ds = self.data_structure
-        table = pd.DataFrame({name: np.asarray(ds.get(name)) for name in (
+        data_structure = self.data_structure
+        table = pd.DataFrame({name: np.asarray(data_structure.get(name)) for name in (
             "root_order", "length", "radius", "struct_mass", "x1", "y1", "z1", "x2", "y2", "z2")})
-        table.insert(0, "kind", np.where(np.asarray(ds.labels()) == "RootApex", "apex", "segment"))
+        table.insert(0, "kind", np.where(np.asarray(data_structure.labels()) == "RootApex", "apex", "segment"))
         return table
 
     def depth_profile(self, layer: float = 0.05) -> pd.DataFrame:
@@ -117,12 +117,12 @@ class Simulation:
 
 def _summary_row(scene) -> dict:
     """The summary at the scene's time: the day, root length, rooting depth, emerged root tips, structural mass."""
-    ds, day = scene.populations[0].data_structure, scene.time / DAY
-    emerged_tips = (np.asarray(ds.labels()) == "RootApex") & (np.asarray(ds.get("length")) > 0.)
-    z = np.minimum(np.asarray(ds.get("z1")), np.asarray(ds.get("z2")))
-    return dict(day=day, root_length=float(np.sum(ds.get("length"))), depth=float(max(0., -z.min())),
+    data_structure, day = scene.populations[0].data_structure, scene.time / DAY
+    emerged_tips = (np.asarray(data_structure.labels()) == "RootApex") & (np.asarray(data_structure.get("length")) > 0.)
+    z = np.minimum(np.asarray(data_structure.get("z1")), np.asarray(data_structure.get("z2")))
+    return dict(day=day, root_length=float(np.sum(data_structure.get("length"))), depth=float(max(0., -z.min())),
                 root_tips=int(np.sum(emerged_tips)),
-                structural_mass=float(np.asarray(ds.get("total_living_struct_mass"))[0]))
+                structural_mass=float(np.asarray(data_structure.get("total_living_struct_mass"))[0]))
 
 
 def simulate(parameters: dict = None, days: float = 10., time_step="1 h", every="1 d",

@@ -51,10 +51,10 @@ def main():
 
     last = encoding3d.read_index(INDEX)["frames"][-1]["path"]
     data_structures = import_frame(last)                               # {id: DataStructure}, as metafspm wrote them
-    identifier, ds = next(iter(data_structures.items()))
-    total = float(np.sum(ds.get("length")))
-    print(f"\nRebuilt by metafspm from {os.path.basename(last)}: '{identifier}', a {type(ds).__name__} of "
-          f"{ds.n_nodes()} nodes; root length {total:.4f} m")
+    identifier, data_structure = next(iter(data_structures.items()))
+    total = float(np.sum(data_structure.get("length")))
+    print(f"\nRebuilt by metafspm from {os.path.basename(last)}: '{identifier}', a {type(data_structure).__name__} of "
+          f"{data_structure.n_nodes()} nodes; root length {total:.4f} m")
     orders = [column for column in table if column.startswith("order") and table[column].max() > 0]   # emerged ones
     assert np.isclose(total, table[orders].iloc[-1].sum(), rtol=0, atol=1e-12)
 

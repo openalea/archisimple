@@ -21,7 +21,7 @@ import os
 
 from openalea.encoding3d import read_index
 from openalea.encoding3d.validate import validate_sequence
-from openalea.metafspm.scene.recorder import SceneRecorder
+from openalea.metafspm import SceneRecorder
 
 from openalea.archisimple.run import scene
 
