@@ -49,7 +49,7 @@ result = simulate(days=10, outputs="outputs")  # and the run's files: run.json, 
 `simulate(..., compute=Compute(...))` (`from openalea.metafspm import Compute`) sets how the run uses the machine:
 the threads of numba's kernels, of the linear solves' blocks and of a reduction's kinds (`threads="auto"` by
 default: the processors, each part taking those that pay, the results the same at any number; BLAS stays at one),
-the device (`"cpu"`, or `"cuda"` with CuPy), the memory policy and
+the device (`"cpu"`, or `"cuda"` with CuPy, experimental: it should work on suitable hardware but has not been tested on a GPU yet), the memory policy and
 the graph systems' sparse solver (`linear_solver="superlu"` by default: one backend for every system, or a mapping
 giving each its own, by its qualified name `"Component._system"`, else a property it declares such as `"symmetric"`,
 else `"default"`; CHOLMOD, PARDISO and MUMPS optional, checked when the Scene is built). The default
@@ -65,6 +65,15 @@ Step by step, for newcomers to the model, to plant models or to Python modelling
 3. [Combine parameters](example/tutorials/user/03_combine_parameters.ipynb): two parameters together;
 4. [Sensitivity analysis](example/tutorials/user/04_sensitivity_analysis.ipynb): which parameters matter most;
 5. [Experimental data](example/tutorials/user/05_experimental_data.ipynb): measured inputs, observations, fitting.
+
+## What the port does not carry yet
+
+- The published model's tropism term G: the roots bend by the placement's gravitropism instead.
+- The soil's effect on root elongation: of the soil, the port reads only its temperature.
+- The features left to RhizoDep's `RootGrowth`: the probabilistic growth duration classes, the thickening of nodules
+  and the hexose supply. RhizoDep is on hold, so no active package carries them for now.
+
+The register of departures is in `docs/legacy.rst`.
 
 ## For developers
 

@@ -10,6 +10,13 @@ each departure, quirk or difference from them, with what the package does about 
 Pagès L., Bécel C., Boukcim H., Moreau D., Nguyen C., Voisin A.-S. (2014). Calibration and evaluation of ArchiSimple,
 a simple model of root system architecture. *Ecological Modelling* 290, 76–84.
 
+What the port does not carry yet:
+
+- the published model's tropism term G (the roots bend by the placement's gravitropism instead);
+- the soil's effect on root elongation (of the soil, the port reads only its temperature);
+- the features left to RhizoDep's ``RootGrowth``: the probabilistic growth duration classes (g4), the thickening of
+  nodules (g5) and the hexose supply (g7, g9, g23). RhizoDep is on hold, so no active package carries them for now.
+
 
 The lineage
 ===========
