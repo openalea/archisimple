@@ -11,8 +11,9 @@ ArchiSimple for users: a root system grown in a few lines, its results as tables
     parameters()                                every parameter: its value, unit and description
     simulate({"EL": 8e-4}, days=10)             another elongation rate
     simulate(days=10, soil_temperature=series)  a measured soil temperature (°C), by day
-    simulate(days=10, outputs="outputs")        the run's files too: run.json, scenario.json, summary.csv, the
-                                                plant's summaries (Plant/), its frames (encoding3d, every day,
+    simulate(days=10, outputs="outputs")        the run's files too: run.json, scenario.json, the
+                                                summary and the plant's summaries (summaries/hand_declared/summary.csv,
+                                                summaries/Plant/), its frames (encoding3d, every day,
                                                 packed into frames.fspm.zip)
 
 Every quantity is in the model's units: m, mtg, s; the summary's time in days. The scene runs with metafspm's
@@ -139,10 +140,10 @@ def simulate(parameters: dict = None, days: float = 10., time_step="1 h", every=
     *offered_mass* (g of structural mass per day; unlimited by default), the mass a shoot offers the roots' growth: with
     less than the potential growth demands, the roots grow less (ArchiSimple's satisfaction coefficient).
 
-    *outputs*: a folder for the run's files (metafspm's SceneRecorder): run.json, scenario.json, summary.csv (the
-    summary), Plant/RootArchitectureOnly/summaries.csv (every variable summed over the plant, every step) and a
-    frame of the root system every day (frames.fspm.zip, for ParaView or another platform: the frames folder packed at
-    the end, the archive checked, then the folder removed).
+    *outputs*: a folder for the run's files (metafspm's SceneRecorder): run.json, scenario.json,
+    summaries/hand_declared/summary.csv (the summary), summaries/Plant/RootArchitectureOnly/summaries.csv (every
+    variable summed over the plant, every step) and a frame of the root system every day (frames.fspm.zip, for
+    ParaView or another platform: the frames folder packed at the end, the archive checked, then the folder removed).
     *compute*: the Scene's run configuration (metafspm's Compute: its threads, those of a reduction's
     kinds included, its sparse solver, its memory trim; None: Compute())."""
     forcings = {}
