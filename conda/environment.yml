@@ -4,7 +4,7 @@ channels:
   - conda-forge
 dependencies:
   - python
-  - openalea.metafspm             # brings numpy, pandas, scipy (the tutorials' fitting), numba, openalea.mtg
+  - openalea.metafspm ==0.0.1             # brings numpy, pandas, scipy (the tutorials' fitting), numba, openalea.mtg
   - openalea.plantgl              # the tests' reference (the former drawing by PlantGL's turtle)
   - matplotlib
   - pandoc                        # the docs' notebooks (nbsphinx)

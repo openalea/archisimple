@@ -54,7 +54,9 @@ dependencies = []
 # metafspm (and through it numpy, pandas, scipy, numba, openalea.mtg); matplotlib for the drawings.
 # PlantGL only for the tests (the former drawing, the placement's reference)
 dependencies = [
-    "openalea.metafspm",
+    # pinned: the openalea3 channel's stale 0.1.0 (rc) and 0.1.1.dev (dev) predate the release numbering
+    # and would win over the release; bump at each metafspm release
+    "openalea.metafspm ==0.0.1",
     "matplotlib",
 ]
 
