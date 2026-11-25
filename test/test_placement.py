@@ -2,6 +2,8 @@
 drawing.positions' of the same records, which equal the former drawing's PlantGL turtle (kept here as the reference)
 to 1e-10 m, with and without gravitropism (without, the former drawing used a numpy turtle mirrored in x from PlantGL's;
 the placement is PlantGL's in both cases); plants placed at their position, depth and rotation."""
+import os
+
 import numpy as np
 import pytest
 
@@ -135,6 +137,8 @@ def _assert_same_bits(one: dict, two: dict) -> None:
         np.testing.assert_array_equal(two[key], values, err_msg=key)
 
 
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="Compute(processes>1) forks its workers (Linux, macOS); "
+                                                   "Windows has no fork")
 def test_two_populations_in_two_processes_give_the_bits_of_one():
     """Two root systems in two populations (planting(population=)): Compute(processes=2) runs each in its worker
     process, with the values of one process."""
