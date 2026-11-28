@@ -14,20 +14,20 @@ a simple model of root system architecture. *Ecological Modelling* 290, 76–84.
 ## Installation
 
 ArchiSimple's environment brings [metafspm](https://github.com/openalea/metafspm) (`openalea.metafspm`, from
-`openalea3`) and, through it, encoding3d; ArchiSimple is installed from its clone.
-Until metafspm's `release2026` and encoding3d are published on `openalea3`, the environment's `openalea.metafspm`
+`openalea3`) and, through it, EcoBox; ArchiSimple is installed from its clone.
+Until metafspm's `release2026` and EcoBox are published on `openalea3`, the environment's `openalea.metafspm`
 is an older version: install the two from their clones over it, as below (`--no-deps`: the environment already has
 their dependencies). Once they are published, the clones and those two lines are no longer needed.
 
 ```bash
 mkdir fspm && cd fspm
 git clone -b release2026 https://github.com/openalea/metafspm.git metafspm
-git clone -b other_platforms_bindings https://github.com/openalea/encoding3d.git encoding3d
+git clone -b other_platforms_bindings https://github.com/openalea/ecobox.git ecobox
 git clone -b develop https://github.com/openalea/archisimple.git archisimple
 
 mamba env create -f archisimple/conda/environment.yml
 mamba activate archisimple
-pip install -e encoding3d --no-deps                      # until encoding3d is published
+pip install -e ecobox --no-deps                      # until EcoBox is published
 pip install -e metafspm --no-deps                        # until metafspm's release2026 is published
 pip install -e archisimple
 ```
@@ -43,7 +43,7 @@ result = simulate(days=10)
 print(result.summary)                         # per day: root length, depth, root tips, mass
 result.draw()                                 # the root system seen from the side
 result = simulate({"EL": 8e-4}, days=10)      # with a faster elongation
-result = simulate(days=10, outputs="outputs")  # and the run's files: run.json, scenario.json, summaries, frames.fspm.zip
+result = simulate(days=10, outputs="outputs")  # and the run's files: run.json, scenario.json, summaries, frames.ecobox
 ```
 
 `simulate(..., compute=Compute(...))` (`from openalea.metafspm import Compute`) sets how the run uses the machine:

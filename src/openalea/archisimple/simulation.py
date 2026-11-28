@@ -13,8 +13,8 @@ ArchiSimple for users: a root system grown in a few lines, its results as tables
     simulate(days=10, soil_temperature=series)  a measured soil temperature (°C), by day
     simulate(days=10, outputs="outputs")        the run's files too: run.json, scenario.json, the
                                                 summary and the plant's summaries (summaries/hand_declared/summary.csv,
-                                                summaries/Plant/), its frames (encoding3d, every day,
-                                                packed into frames.fspm.zip)
+                                                summaries/Plant/), its frames (EcoBox, every day,
+                                                packed into frames.ecobox)
 
 Every quantity is in the model's units: m, mtg, s; the summary's time in days. The scene runs with metafspm's
 forcings (the given inputs) and SceneRecorder (the summary, and the files with *outputs*).
@@ -142,7 +142,7 @@ def simulate(parameters: dict = None, days: float = 10., time_step="1 h", every=
 
     *outputs*: a folder for the run's files (metafspm's SceneRecorder): run.json, scenario.json,
     summaries/hand_declared/summary.csv (the summary), summaries/Plant/RootArchitectureOnly/summaries.csv (every
-    variable summed over the plant, every step) and a frame of the root system every day (frames.fspm.zip, for
+    variable summed over the plant, every step) and a frame of the root system every day (frames.ecobox, for
     ParaView or another platform: the frames folder packed at the end, the archive checked, then the folder removed).
     *compute*: the Scene's run configuration (metafspm's Compute: its threads, those of a reduction's
     kinds included, its sparse solver, its memory trim; None: Compute())."""
